@@ -20,7 +20,14 @@ async function resolveId(params: RouteContext["params"]) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
-  const dealId = await resolveId(context.params);
+  const dealId = (await resolveId(context.params)).trim();
+
+  if (!dealId) {
+    return NextResponse.json(
+      { error: "deal id is required" },
+      { status: 400 }
+    );
+  }
 
   let body: unknown;
   try {

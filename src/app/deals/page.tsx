@@ -187,7 +187,7 @@ export default function DealsPage() {
         </div>
       )}
 
-      {!loading && !error && (
+      {!loading && (!error || deals.length > 0) && (
         <div className="overflow-x-auto pb-2">
           <div className="flex min-w-max gap-4">
             {STAGES.map((stage) => {

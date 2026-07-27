@@ -37,17 +37,22 @@ export async function listDeals() {
  * Updates a deal's stage. Throws DealNotFoundError when the id does not exist.
  */
 export async function updateDealStage(dealId: string, stage: DealStage) {
+  const id = dealId.trim();
+  if (!id) {
+    throw new DealNotFoundError(dealId);
+  }
+
   const existing = await db.deal.findUnique({
-    where: { id: dealId },
+    where: { id },
     select: { id: true },
   });
 
   if (!existing) {
-    throw new DealNotFoundError(dealId);
+    throw new DealNotFoundError(id);
   }
 
   return db.deal.update({
-    where: { id: dealId },
+    where: { id },
     data: { stage },
     include: dealListInclude,
   });
