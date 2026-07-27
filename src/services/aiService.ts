@@ -71,19 +71,48 @@ function extractJsonObject(text: string): unknown {
 }
 
 /**
+ * Normalizes common model quirks before Zod validation:
+ * - uppercases intent
+ * - coerces null/invalid extractedData to {}
+ */
+function normalizeModelPayload(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return raw;
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const intent =
+    typeof obj.intent === "string" ? obj.intent.trim().toUpperCase() : obj.intent;
+
+  const extractedRaw = obj.extractedData;
+  const extractedData =
+    extractedRaw &&
+    typeof extractedRaw === "object" &&
+    !Array.isArray(extractedRaw)
+      ? extractedRaw
+      : {};
+
+  return { intent, extractedData };
+}
+
+/**
  * Classifies inbound WhatsApp message intent via Groq.
  * Never throws: always returns a safe fallback on missing key / API / parse errors.
  */
 export async function analyzeMessageIntent(
   message: string
 ): Promise<IntentAnalysis> {
+  const content = message.trim();
+  if (!content) {
+    return FALLBACK;
+  }
+
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     return FALLBACK;
   }
 
-  const model =
-    process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
+  const model = process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
 
   try {
     const client = new Groq({ apiKey });
@@ -95,7 +124,7 @@ export async function analyzeMessageIntent(
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: message },
+        { role: "user", content },
       ],
     });
 
@@ -104,7 +133,7 @@ export async function analyzeMessageIntent(
       return FALLBACK;
     }
 
-    const parsedJson = extractJsonObject(text);
+    const parsedJson = normalizeModelPayload(extractJsonObject(text));
     const parsed = intentAnalysisSchema.safeParse(parsedJson);
 
     if (!parsed.success) {
