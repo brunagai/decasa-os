@@ -10,7 +10,7 @@ import {
   MessageIntent,
   type IntentAnalysis,
 } from "@/services/aiService";
-import { createLeadWithDeal } from "@/services/leadService";
+import { createLeadWithDeal, normalizePhone } from "@/services/leadService";
 
 export class NoActiveUserError extends Error {
   constructor() {
@@ -33,10 +33,6 @@ export type ProcessWhatsAppResult = {
   createdDeal: boolean;
   intent: IntentAnalysis;
 };
-
-export function normalizePhone(phone: string): string {
-  return phone.replace(/\D/g, "");
-}
 
 async function getDefaultUserId(): Promise<string> {
   const user = await db.user.findFirst({

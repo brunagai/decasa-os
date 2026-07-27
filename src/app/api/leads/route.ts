@@ -3,19 +3,13 @@ import { LeadChannel } from "@prisma/client";
 import { z } from "zod";
 import {
   createLeadWithDeal,
+  InvalidLeadInputError,
   UserNotFoundError,
 } from "@/services/leadService";
 
 const createLeadSchema = z.object({
   name: z.string().trim().min(1, "name cannot be empty"),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "phone cannot be empty")
-    .transform((value) => value.replace(/\D/g, ""))
-    .refine((value) => value.length >= 8, {
-      message: "phone must contain at least 8 digits",
-    }),
+  phone: z.string().trim().min(1, "phone cannot be empty"),
   channel: z.nativeEnum(LeadChannel),
   userId: z.string().trim().min(1, "userId cannot be empty"),
   email: z.preprocess(
@@ -53,6 +47,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
+    if (error instanceof InvalidLeadInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     if (error instanceof UserNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }

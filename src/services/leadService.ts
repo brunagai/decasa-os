@@ -8,6 +8,13 @@ export class UserNotFoundError extends Error {
   }
 }
 
+export class InvalidLeadInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidLeadInputError";
+  }
+}
+
 export type CreateLeadInput = {
   name: string;
   phone: string;
@@ -39,6 +46,11 @@ export type CreateLeadResult = {
   };
 };
 
+/** Keeps only digits so all callers store phones in the same format. */
+export function normalizePhone(phone: string): string {
+  return phone.replace(/\D/g, "");
+}
+
 /**
  * Creates a Lead and its initial Deal in a single transaction.
  * Deal starts at NEW with probability 0 and a default title.
@@ -46,6 +58,18 @@ export type CreateLeadResult = {
 export async function createLeadWithDeal(
   input: CreateLeadInput
 ): Promise<CreateLeadResult> {
+  const name = input.name.trim();
+  const phone = normalizePhone(input.phone);
+  const email = input.email?.trim() || undefined;
+
+  if (!name) {
+    throw new InvalidLeadInputError("name cannot be empty");
+  }
+
+  if (phone.length < 8) {
+    throw new InvalidLeadInputError("phone must contain at least 8 digits");
+  }
+
   const user = await db.user.findUnique({
     where: { id: input.userId },
     select: { id: true },
@@ -55,14 +79,14 @@ export async function createLeadWithDeal(
     throw new UserNotFoundError(input.userId);
   }
 
-  const title = `Nova Oportunidade - ${input.name}`;
+  const title = `Nova Oportunidade - ${name}`;
 
   const result = await db.$transaction(async (tx) => {
     const lead = await tx.lead.create({
       data: {
-        name: input.name,
-        phone: input.phone,
-        email: input.email,
+        name,
+        phone,
+        email,
         channel: input.channel,
       },
     });
