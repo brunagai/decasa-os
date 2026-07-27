@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  InvalidLeadInputError,
+  InvalidWhatsAppInputError,
   NoActiveUserError,
   processIncomingWhatsAppMessage,
 } from "@/services/whatsappService";
@@ -14,7 +16,7 @@ const webhookSchema = z.object({
 /**
  * WhatsApp inbound webhook (Stage 6).
  * Accepts a simplified payload for now; Meta Cloud API mapping comes later.
- * Always acknowledges with 200 when the payload is valid and processed.
+ * Returns 200 when the inbound message was accepted and persisted.
  */
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -48,6 +50,13 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
+    if (
+      error instanceof InvalidWhatsAppInputError ||
+      error instanceof InvalidLeadInputError
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     if (error instanceof NoActiveUserError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }

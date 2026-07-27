@@ -10,12 +10,23 @@ import {
   MessageIntent,
   type IntentAnalysis,
 } from "@/services/aiService";
-import { createLeadWithDeal, normalizePhone } from "@/services/leadService";
+import {
+  createLeadWithDeal,
+  InvalidLeadInputError,
+  normalizePhone,
+} from "@/services/leadService";
 
 export class NoActiveUserError extends Error {
   constructor() {
     super("No user found to assign as deal owner");
     this.name = "NoActiveUserError";
+  }
+}
+
+export class InvalidWhatsAppInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidWhatsAppInputError";
   }
 }
 
@@ -124,6 +135,16 @@ export async function processIncomingWhatsAppMessage(
   const content = input.message.trim();
   const displayName = input.name?.trim() || `WhatsApp ${phone}`;
 
+  if (phone.length < 8) {
+    throw new InvalidWhatsAppInputError(
+      "phone must contain at least 8 digits"
+    );
+  }
+
+  if (!content) {
+    throw new InvalidWhatsAppInputError("message cannot be empty");
+  }
+
   const existingLead = await db.lead.findFirst({
     where: { phone },
     orderBy: { createdAt: "desc" },
@@ -185,17 +206,27 @@ export async function processIncomingWhatsAppMessage(
     },
   });
 
-  const analysis = await analyzeMessageIntent(content);
+  // AI enrichment must not fail the webhook after the message is stored.
+  let analysis: IntentAnalysis = {
+    intent: MessageIntent.UNKNOWN,
+    extractedData: {},
+  };
 
-  await db.message.update({
-    where: { id: message.id },
-    data: {
-      intent: analysis.intent,
-      extractedData: analysis.extractedData as Prisma.InputJsonValue,
-    },
-  });
+  try {
+    analysis = await analyzeMessageIntent(content);
 
-  await applyIntentToDeal(dealId, dealStage, analysis);
+    await db.message.update({
+      where: { id: message.id },
+      data: {
+        intent: analysis.intent,
+        extractedData: analysis.extractedData as Prisma.InputJsonValue,
+      },
+    });
+
+    await applyIntentToDeal(dealId, dealStage, analysis);
+  } catch (error) {
+    console.error("WhatsApp message enrichment failed:", error);
+  }
 
   return {
     leadId,
@@ -206,3 +237,6 @@ export async function processIncomingWhatsAppMessage(
     intent: analysis,
   };
 }
+
+// Re-export for route mapping of lead-service validation errors.
+export { InvalidLeadInputError };
