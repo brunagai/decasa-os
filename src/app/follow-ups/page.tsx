@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type FollowUpItem = {
   id: string;
@@ -21,8 +21,8 @@ type FollowUpItem = {
 
 const STAGE_LABELS: Record<string, string> = {
   NEW: "Novo",
-  BUDGETING: "Orçamento",
-  NEGOTIATION: "Negociação",
+  BUDGETING: "Em Orçamento",
+  NEGOTIATION: "Em Negociação",
   WON: "Ganho",
   LOST: "Perdido",
 };
@@ -67,27 +67,40 @@ function isOverdue(dueDate: string) {
 
 export default function FollowUpsPage() {
   const [items, setItems] = useState<FollowUpItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
+  const hasLoadedRef = useRef(false);
 
   const loadQueue = useCallback(async () => {
-    setLoading(true);
     setError(null);
+    if (!hasLoadedRef.current) {
+      setInitialLoading(true);
+    } else {
+      setRefreshing(true);
+    }
 
     try {
       const response = await fetch("/api/follow-ups/today");
       if (!response.ok) {
         throw new Error("Não foi possível carregar a fila do dia.");
       }
-      const data = (await response.json()) as FollowUpItem[];
-      setItems(data);
+
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) {
+        throw new Error("Resposta inválida da fila do dia.");
+      }
+
+      setItems(data as FollowUpItem[]);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Erro inesperado ao carregar a fila."
       );
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -126,22 +139,27 @@ export default function FollowUpsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Fila do dia
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Follow-ups pendentes para hoje e atrasados, em ordem de prioridade.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Fila do dia
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Follow-ups pendentes para hoje e atrasados, em ordem de prioridade.
+          </p>
+        </div>
+        {refreshing && (
+          <p className="text-xs font-medium text-slate-500">Atualizando...</p>
+        )}
       </div>
 
-      {loading && (
+      {initialLoading && (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
           Carregando fila do dia...
         </div>
       )}
 
-      {!loading && error && (
+      {!initialLoading && error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-6 shadow-sm">
           <p className="text-sm font-medium text-red-800">{error}</p>
           <button
@@ -154,7 +172,7 @@ export default function FollowUpsPage() {
         </div>
       )}
 
-      {!loading && !error && items.length === 0 && (
+      {!initialLoading && !error && items.length === 0 && (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
           <p className="text-base font-medium text-slate-800">
             Nenhuma pendência para hoje
@@ -165,13 +183,15 @@ export default function FollowUpsPage() {
         </div>
       )}
 
-      {!loading && items.length > 0 && (
+      {!initialLoading && items.length > 0 && (
         <ul className="space-y-3">
           {items.map((item) => {
             const overdue = isOverdue(item.dueDate);
             const completing = completingIds.has(item.id);
             const stageLabel =
               STAGE_LABELS[item.deal.stage] ?? item.deal.stage;
+            const leadName = item.deal.lead?.name ?? "Lead sem nome";
+            const leadPhone = item.deal.lead?.phone ?? "-";
 
             return (
               <li
@@ -186,10 +206,10 @@ export default function FollowUpsPage() {
                   <div className="min-w-0 space-y-2">
                     <div>
                       <p className="truncate text-base font-semibold text-slate-900">
-                        {item.deal.lead.name}
+                        {leadName}
                       </p>
                       <p className="font-mono text-sm text-slate-600">
-                        {formatPhone(item.deal.lead.phone)}
+                        {formatPhone(leadPhone)}
                       </p>
                     </div>
 

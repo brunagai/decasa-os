@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppNav } from "@/components/AppNav";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "DeCasa OS",
   description: "Sistema Operacional Comercial Inteligente — DeCasa Esquadrias",
 };
-
-const NAV_ITEMS = [
-  { href: "/follow-ups", label: "Fila do dia" },
-  { href: "/deals", label: "Funil" },
-];
 
 export default function RootLayout({
   children,
@@ -28,17 +24,7 @@ export default function RootLayout({
             >
               DeCasa OS
             </Link>
-            <nav className="flex items-center gap-1 text-sm">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-md px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+            <AppNav />
           </div>
         </header>
         <main className="mx-auto max-w-full px-4 py-8 sm:px-6 lg:px-8">
