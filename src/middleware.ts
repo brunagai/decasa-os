@@ -1,13 +1,44 @@
+import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { authConfig } from "@/lib/auth.config";
 
-/**
- * Auth temporarily disabled for Stage 8 frontend work.
- * All routes (including /follow-ups and APIs) pass through freely.
- */
-export function middleware(_request: NextRequest) {
-  return NextResponse.next();
+const { auth } = NextAuth(authConfig);
+
+function isPublicPath(pathname: string) {
+  if (pathname === "/login" || pathname.startsWith("/login/")) return true;
+  if (pathname.startsWith("/api/auth")) return true;
+  if (
+    pathname === "/api/whatsapp/webhook" ||
+    pathname.startsWith("/api/whatsapp/webhook/")
+  ) {
+    return true;
+  }
+  return false;
 }
+
+export default auth((request) => {
+  const { pathname } = request.nextUrl;
+  const isLoggedIn = !!request.auth;
+
+  if (isPublicPath(pathname)) {
+    if (isLoggedIn && (pathname === "/login" || pathname.startsWith("/login/"))) {
+      return NextResponse.redirect(new URL("/follow-ups", request.nextUrl));
+    }
+    return NextResponse.next();
+  }
+
+  if (!isLoggedIn) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const loginUrl = new URL("/login", request.nextUrl);
+    loginUrl.searchParams.set("callbackUrl", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return NextResponse.next();
+});
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],

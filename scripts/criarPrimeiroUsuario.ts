@@ -1,36 +1,57 @@
 /**
  * Cria o primeiro usuário (admin) do sistema.
- * Uso: npx tsx scripts/criarPrimeiroUsuario.ts "Seu Nome" "seu@email.com" "senha-forte"
+ * Uso: npm run criar-usuario -- "Seu Nome" "seu@email.com" "senha-forte"
  */
 import bcrypt from "bcryptjs";
+import { UserRole } from "@prisma/client";
 import { db } from "../src/lib/db";
 
 async function main() {
-  const [nome, email, senha] = process.argv.slice(2);
+  const [name, emailRaw, password] = process.argv.slice(2);
 
-  if (!nome || !email || !senha) {
-    console.error('Uso: npx tsx scripts/criarPrimeiroUsuario.ts "Nome" "email@exemplo.com" "senha"');
+  if (!name || !emailRaw || !password) {
+    console.error(
+      'Uso: npm run criar-usuario -- "Nome" "email@exemplo.com" "senha"'
+    );
     process.exit(1);
   }
 
-  if (senha.length < 8) {
+  if (password.length < 8) {
     console.error("A senha precisa ter pelo menos 8 caracteres.");
     process.exit(1);
   }
 
-  const senhaHash = await bcrypt.hash(senha, 12);
+  const email = emailRaw.trim().toLowerCase();
+  const passwordHash = await bcrypt.hash(password, 12);
 
-  const usuario = await db.usuario.upsert({
+  const user = await db.user.upsert({
     where: { email },
-    update: { senhaHash, nome, papel: "ADMIN", ativo: true },
-    create: { nome, email, senhaHash, papel: "ADMIN" },
+    update: {
+      name: name.trim(),
+      passwordHash,
+      role: UserRole.ADMIN,
+    },
+    create: {
+      name: name.trim(),
+      email,
+      passwordHash,
+      role: UserRole.ADMIN,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+    },
   });
 
-  console.log(`Usuário criado/atualizado: ${usuario.nome} <${usuario.email}> (${usuario.papel})`);
+  console.log(
+    `Usuário criado/atualizado: ${user.name} <${user.email}> (${user.role})`
+  );
   process.exit(0);
 }
 
-main().catch((erro) => {
-  console.error(erro);
+main().catch((error) => {
+  console.error(error);
   process.exit(1);
 });
