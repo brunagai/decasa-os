@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import Groq from "groq-sdk";
 import { z } from "zod";
 
 export const MessageIntent = {
@@ -71,41 +71,40 @@ function extractJsonObject(text: string): unknown {
 }
 
 /**
- * Classifies inbound WhatsApp message intent via Anthropic Claude.
+ * Classifies inbound WhatsApp message intent via Groq.
  * Never throws: always returns a safe fallback on missing key / API / parse errors.
  */
 export async function analyzeMessageIntent(
   message: string
 ): Promise<IntentAnalysis> {
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     return FALLBACK;
   }
 
   const model =
-    process.env.ANTHROPIC_MODEL?.trim() || "claude-3-5-sonnet-20241022";
+    process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
 
   try {
-    const client = new Anthropic({ apiKey });
+    const client = new Groq({ apiKey });
 
-    const response = await client.messages.create({
+    const response = await client.chat.completions.create({
       model,
+      temperature: 0,
       max_tokens: 500,
-      system: SYSTEM_PROMPT,
+      response_format: { type: "json_object" },
       messages: [
-        {
-          role: "user",
-          content: message,
-        },
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: message },
       ],
     });
 
-    const textBlock = response.content.find((block) => block.type === "text");
-    if (!textBlock || textBlock.type !== "text") {
+    const text = response.choices[0]?.message?.content;
+    if (!text) {
       return FALLBACK;
     }
 
-    const parsedJson = extractJsonObject(textBlock.text);
+    const parsedJson = extractJsonObject(text);
     const parsed = intentAnalysisSchema.safeParse(parsedJson);
 
     if (!parsed.success) {
