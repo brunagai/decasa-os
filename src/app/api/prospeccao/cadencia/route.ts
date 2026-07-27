@@ -1,18 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { gerarCadenciaProspeccao } from "../../../../server/cadenceAgent";
+﻿import { NextResponse } from "next/server";
 
-const schema = z.object({ empresaId: z.string() });
+/** Legacy route disabled while the English stage-based backend is in use. */
+export async function GET() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
 
-// POST /api/prospeccao/cadencia — gera a cadência de 3 toques para uma empresa
-export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const parsed = schema.safeParse(body);
+export async function POST() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
 
-  if (!parsed.success) {
-    return NextResponse.json({ erro: "empresaId é obrigatório" }, { status: 400 });
-  }
-
-  const cadencia = await gerarCadenciaProspeccao(parsed.data.empresaId);
-  return NextResponse.json(cadencia);
+export async function PATCH() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
 }

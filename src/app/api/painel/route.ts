@@ -1,11 +1,23 @@
-import { NextResponse } from "next/server";
-import { calcularIndicadores } from "../../../server/kpiService";
-import { gerarInsightsExecutivos } from "../../../server/executiveAgent";
+﻿import { NextResponse } from "next/server";
 
-// GET /api/painel — KPIs + insights interpretados em linguagem natural
+/** Legacy route disabled while the English stage-based backend is in use. */
 export async function GET() {
-  const indicadores = await calcularIndicadores();
-  const insights = await gerarInsightsExecutivos(indicadores);
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
 
-  return NextResponse.json({ indicadores, insights });
+export async function POST() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
+
+export async function PATCH() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
 }

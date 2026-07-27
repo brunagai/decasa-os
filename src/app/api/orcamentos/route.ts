@@ -1,67 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { db } from "../../../lib/db";
+﻿import { NextResponse } from "next/server";
 
-const itemSchema = z.object({
-  produto: z.string(),
-  descricao: z.string().optional(),
-  quantidade: z.number().positive(),
-  valorUnitario: z.number().nonnegative(),
-});
+/** Legacy route disabled while the English stage-based backend is in use. */
+export async function GET() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
 
-const criarOrcamentoSchema = z.object({
-  negociacaoId: z.string(),
-  itens: z.array(itemSchema).min(1),
-  desconto: z.number().nonnegative().optional(),
-  prazoEntrega: z.string().optional(),
-});
+export async function POST() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
 
-// POST /api/orcamentos — cria uma nova versão de orçamento para a negociação
-// e já move automaticamente o card para o estágio ORCAMENTO_ENVIADO.
-export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const parsed = criarOrcamentoSchema.safeParse(body);
-
-  if (!parsed.success) {
-    return NextResponse.json(
-      { erro: "payload inválido", detalhes: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  const { negociacaoId, itens, desconto, prazoEntrega } = parsed.data;
-
-  const valorTotal =
-    itens.reduce((soma, item) => soma + item.quantidade * item.valorUnitario, 0) -
-    (desconto ?? 0);
-
-  const versaoAnterior = await db.orcamento.count({ where: { negociacaoId } });
-
-  const orcamento = await db.orcamento.create({
-    data: {
-      negociacaoId,
-      versao: versaoAnterior + 1,
-      valorTotal,
-      desconto,
-      prazoEntrega,
-      status: "ENVIADO",
-      itens,
-    },
-  });
-
-  await db.negociacao.update({
-    where: { id: negociacaoId },
-    data: {
-      estagio: "ORCAMENTO_ENVIADO",
-      valorEstimado: valorTotal,
-      eventosTimeline: {
-        create: {
-          tipo: "orcamento_criado",
-          descricao: `Orçamento v${orcamento.versao} enviado no valor de R$ ${valorTotal.toFixed(2)}`,
-        },
-      },
-    },
-  });
-
-  return NextResponse.json(orcamento, { status: 201 });
+export async function PATCH() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
 }

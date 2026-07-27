@@ -10,22 +10,13 @@ const budgetItemSchema = z.object({
     .string()
     .trim()
     .min(1, "item description cannot be empty"),
-  quantity: z
-    .number({ required_error: "quantity is required" })
-    .positive("quantity must be greater than 0"),
-  unitPrice: z
-    .number({ required_error: "unitPrice is required" })
-    .nonnegative("unitPrice cannot be negative"),
+  quantity: z.number().positive("quantity must be greater than 0"),
+  unitPrice: z.number().nonnegative("unitPrice cannot be negative"),
 });
 
 const createBudgetSchema = z.object({
-  dealId: z
-    .string({ required_error: "dealId is required" })
-    .trim()
-    .min(1, "dealId cannot be empty"),
-  totalValue: z
-    .number({ required_error: "totalValue is required" })
-    .nonnegative("totalValue cannot be negative"),
+  dealId: z.string().trim().min(1, "dealId cannot be empty"),
+  totalValue: z.number().nonnegative("totalValue cannot be negative"),
   items: z
     .array(budgetItemSchema)
     .min(1, "items must contain at least one item"),

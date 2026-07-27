@@ -6,19 +6,9 @@ import {
 } from "@/services/whatsappService";
 
 const webhookSchema = z.object({
-  phone: z
-    .string({ required_error: "phone is required" })
-    .trim()
-    .min(1, "phone cannot be empty"),
-  message: z
-    .string({ required_error: "message is required" })
-    .trim()
-    .min(1, "message cannot be empty"),
-  name: z
-    .string()
-    .trim()
-    .min(1)
-    .optional(),
+  phone: z.string().trim().min(1, "phone cannot be empty"),
+  message: z.string().trim().min(1, "message cannot be empty"),
+  name: z.string().trim().min(1).optional(),
 });
 
 /**

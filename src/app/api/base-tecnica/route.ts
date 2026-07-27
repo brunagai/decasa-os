@@ -1,36 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { db } from "../../../lib/db";
-import { buscarBaseTecnica } from "../../../server/knowledgeBase";
+﻿import { NextResponse } from "next/server";
 
-const artigoSchema = z.object({
-  titulo: z.string().min(3),
-  categoria: z.enum(["vidros", "perfis", "ferragens", "normas", "instalacao", "manutencao"]),
-  conteudo: z.string().min(10),
-});
-
-// POST /api/base-tecnica — cadastra um artigo técnico
-export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const parsed = artigoSchema.safeParse(body);
-
-  if (!parsed.success) {
-    return NextResponse.json({ erro: "payload inválido" }, { status: 400 });
-  }
-
-  const artigo = await db.artigoTecnico.create({ data: parsed.data });
-  return NextResponse.json(artigo, { status: 201 });
+/** Legacy route disabled while the English stage-based backend is in use. */
+export async function GET() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
 }
 
-// GET /api/base-tecnica?q=pergunta — busca artigos relevantes (usado também pelos agentes)
-export async function GET(req: NextRequest) {
-  const pergunta = req.nextUrl.searchParams.get("q");
+export async function POST() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
+}
 
-  if (pergunta) {
-    const resultados = await buscarBaseTecnica(pergunta);
-    return NextResponse.json(resultados);
-  }
-
-  const todos = await db.artigoTecnico.findMany({ orderBy: { criadoEm: "desc" } });
-  return NextResponse.json(todos);
+export async function PATCH() {
+  return NextResponse.json(
+    { error: "This legacy endpoint is disabled in the current stage build." },
+    { status: 501 }
+  );
 }

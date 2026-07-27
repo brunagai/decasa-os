@@ -7,27 +7,17 @@ import {
 } from "@/services/leadService";
 
 const createLeadSchema = z.object({
-  name: z
-    .string({ required_error: "name is required" })
-    .trim()
-    .min(1, "name cannot be empty"),
+  name: z.string().trim().min(1, "name cannot be empty"),
   phone: z
-    .string({ required_error: "phone is required" })
+    .string()
     .trim()
     .min(1, "phone cannot be empty")
     .transform((value) => value.replace(/\D/g, ""))
     .refine((value) => value.length >= 8, {
       message: "phone must contain at least 8 digits",
     }),
-  channel: z.nativeEnum(LeadChannel, {
-    errorMap: () => ({
-      message: `channel must be one of: ${Object.values(LeadChannel).join(", ")}`,
-    }),
-  }),
-  userId: z
-    .string({ required_error: "userId is required" })
-    .trim()
-    .min(1, "userId cannot be empty"),
+  channel: z.nativeEnum(LeadChannel),
+  userId: z.string().trim().min(1, "userId cannot be empty"),
   email: z.preprocess(
     (value) => (value === "" || value === null ? undefined : value),
     z.string().trim().email("email must be a valid email address").optional()

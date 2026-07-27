@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { auth, signOut } from "../lib/auth";
-import { ThemeToggle, scriptAntiFlashTema } from "../components/ThemeToggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,90 +7,30 @@ export const metadata: Metadata = {
   description: "Sistema Operacional Comercial Inteligente — DeCasa Esquadrias",
 };
 
-const ITENS_NAV = [
-  { href: "/painel", label: "Painel" },
-  { href: "/fila-do-dia", label: "Fila do dia" },
-  { href: "/negociacoes", label: "Negociações" },
-  { href: "/prospeccao", label: "Prospecção B2B" },
-];
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const sessao = await auth();
-
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="pt-BR">
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: scriptAntiFlashTema }} />
-      </head>
-      <body>
-        {sessao?.user ? (
-          <div style={{ display: "flex", minHeight: "100vh" }}>
-            <aside
-              style={{
-                width: 200,
-                flexShrink: 0,
-                borderRight: "1px solid var(--border)",
-                padding: "20px 14px",
-                display: "flex",
-                flexDirection: "column",
-                gap: 4,
-              }}
-            >
-              <div className="font-display" style={{ fontSize: 16, fontWeight: 700, color: "var(--blueprint)", padding: "0 8px 16px" }}>
-                DeCasa OS
-              </div>
-
-              {ITENS_NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: "var(--ink-muted)",
-                    textDecoration: "none",
-                    padding: "8px 10px",
-                    borderRadius: "var(--radius-sm)",
-                  }}
-                >
-                  {item.label}
-                </Link>
-              ))}
-
-              <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 8px" }}>
-                  <span style={{ fontSize: 12, color: "var(--ink-faint)" }}>{sessao.user.name}</span>
-                  <ThemeToggle />
-                </div>
-                <form
-                  action={async () => {
-                    "use server";
-                    await signOut();
-                  }}
-                >
-                  <button
-                    type="submit"
-                    style={{
-                      width: "100%",
-                      fontSize: 12,
-                      color: "var(--ink-faint)",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      padding: "0 8px",
-                    }}
-                  >
-                    Sair
-                  </button>
-                </form>
-              </div>
-            </aside>
-            <main style={{ flex: 1 }}>{children}</main>
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        <header className="border-b border-slate-200 bg-white">
+          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+            <Link href="/follow-ups" className="text-lg font-semibold tracking-tight text-slate-900">
+              DeCasa OS
+            </Link>
+            <nav className="text-sm text-slate-600">
+              <Link
+                href="/follow-ups"
+                className="rounded-md px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Fila do dia
+              </Link>
+            </nav>
           </div>
-        ) : (
-          children
-        )}
+        </header>
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>
       </body>
     </html>
   );
