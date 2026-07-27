@@ -43,6 +43,11 @@ enum BudgetStatus {
   REJECTED
 }
 
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
 // ------------------------------------------------------------
 // MODELS
 // ------------------------------------------------------------
@@ -68,14 +73,14 @@ model Lead {
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
-  deal Deal?
+  deals Deal[]
 
   @@index([phone])
 }
 
 model Deal {
   id             String    @id @default(cuid())
-  leadId         String    @unique
+  leadId         String
   userId         String
   title          String
   stage          DealStage @default(NEW)
@@ -88,9 +93,23 @@ model Deal {
   user       User       @relation(fields: [userId], references: [id])
   activities Activity[]
   budgets    Budget[]
+  messages   Message[]
 
+  @@index([leadId])
   @@index([stage])
   @@index([userId])
+}
+
+model Message {
+  id        String           @id @default(cuid())
+  dealId    String
+  content   String
+  direction MessageDirection @default(INBOUND)
+  createdAt DateTime         @default(now())
+
+  deal Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId])
 }
 
 model Budget {
