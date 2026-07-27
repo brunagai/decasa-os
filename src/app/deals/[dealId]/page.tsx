@@ -1,0 +1,391 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+
+type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
+type LeadChannel =
+  | "WHATSAPP"
+  | "INSTAGRAM"
+  | "GOOGLE"
+  | "REFERRAL"
+  | "OTHER";
+type MessageDirection = "INBOUND" | "OUTBOUND";
+
+type DealDetails = {
+  id: string;
+  title: string;
+  stage: DealStage;
+  estimatedValue: string | number | null;
+  probability: number;
+  lead: {
+    id: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    channel: LeadChannel;
+  };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  budgets: Array<{
+    id: string;
+    version: number;
+    totalValue: string | number;
+    status: string;
+  }>;
+  messages: Array<{
+    id: string;
+    content: string;
+    direction: MessageDirection;
+    intent: string | null;
+    extractedData: unknown;
+    createdAt: string;
+  }>;
+};
+
+const STAGE_LABELS: Record<DealStage, string> = {
+  NEW: "Novo",
+  BUDGETING: "Em Orçamento",
+  NEGOTIATION: "Em Negociação",
+  WON: "Ganho",
+  LOST: "Perdido",
+};
+
+const CHANNEL_LABELS: Record<LeadChannel, string> = {
+  WHATSAPP: "WhatsApp",
+  INSTAGRAM: "Instagram",
+  GOOGLE: "Google",
+  REFERRAL: "Indicação",
+  OTHER: "Outro",
+};
+
+const INTENT_LABELS: Record<string, string> = {
+  NEW_BUDGET: "Novo orçamento",
+  SUPPORT: "Suporte",
+  GENERAL_INQUIRY: "Dúvida geral",
+  CLOSING: "Fechamento",
+  UNKNOWN: "Indefinido",
+};
+
+const currencyFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  maximumFractionDigits: 2,
+});
+
+const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function formatMoney(value: string | number | null | undefined) {
+  if (value == null || value === "") return "Sem valor";
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return "Sem valor";
+  return currencyFormatter.format(numeric);
+}
+
+function formatPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 11) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  }
+  if (digits.length === 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  return phone;
+}
+
+function formatExtractedData(data: unknown): string | null {
+  if (data == null) return null;
+  if (typeof data !== "object" || Array.isArray(data)) {
+    try {
+      return JSON.stringify(data);
+    } catch {
+      return null;
+    }
+  }
+
+  const entries = Object.entries(data as Record<string, unknown>).filter(
+    ([, value]) => value != null && value !== ""
+  );
+  if (entries.length === 0) return null;
+
+  return entries
+    .map(([key, value]) => {
+      if (typeof value === "object") {
+        try {
+          return `${key}: ${JSON.stringify(value)}`;
+        } catch {
+          return `${key}: [objeto]`;
+        }
+      }
+      return `${key}: ${String(value)}`;
+    })
+    .join(" · ");
+}
+
+export default function DealDetailsPage() {
+  const params = useParams<{ dealId: string }>();
+  const dealId = typeof params.dealId === "string" ? params.dealId : "";
+
+  const [deal, setDeal] = useState<DealDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+
+  const loadDeal = useCallback(async () => {
+    if (!dealId) {
+      setNotFound(true);
+      setError("Negociação inválida.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setNotFound(false);
+
+    try {
+      const response = await fetch(`/api/deals/${dealId}`);
+      if (response.status === 404) {
+        setNotFound(true);
+        setDeal(null);
+        setError("Negociação não encontrada.");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error("Não foi possível carregar os detalhes da negociação.");
+      }
+
+      const data: unknown = await response.json();
+      if (!data || typeof data !== "object" || !("id" in data)) {
+        throw new Error("Resposta inválida dos detalhes da negociação.");
+      }
+
+      setDeal(data as DealDetails);
+    } catch (err) {
+      setDeal(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao carregar a negociação."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [dealId]);
+
+  useEffect(() => {
+    void loadDeal();
+  }, [loadDeal]);
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <Link
+            href="/deals"
+            className="text-sm font-medium text-slate-600 hover:text-slate-900"
+          >
+            ← Voltar ao funil
+          </Link>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+            Detalhes da negociação
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Lead, estágio e histórico de conversas com intenções da IA.
+          </p>
+        </div>
+
+        {dealId && (
+          <Link
+            href={`/deals/${dealId}/budgets`}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+          >
+            Ver orçamentos
+          </Link>
+        )}
+      </div>
+
+      {loading && (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+          Carregando detalhes...
+        </div>
+      )}
+
+      {!loading && error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 shadow-sm">
+          <p className="text-sm font-medium text-red-800">{error}</p>
+          {!notFound && (
+            <button
+              type="button"
+              onClick={() => void loadDeal()}
+              className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+            >
+              Tentar de novo
+            </button>
+          )}
+          {notFound && (
+            <Link
+              href="/deals"
+              className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Ir para o funil
+            </Link>
+          )}
+        </div>
+      )}
+
+      {!loading && !error && deal && (
+        <>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Lead
+                </h2>
+                <p className="mt-2 text-lg font-semibold text-slate-900">
+                  {deal.lead?.name ?? "Lead sem nome"}
+                </p>
+                <p className="mt-1 font-mono text-sm text-slate-700">
+                  {formatPhone(deal.lead?.phone ?? "-")}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  Canal:{" "}
+                  {CHANNEL_LABELS[deal.lead?.channel] ??
+                    deal.lead?.channel ??
+                    "-"}
+                </p>
+                {deal.lead?.email && (
+                  <p className="mt-1 text-sm text-slate-600">{deal.lead.email}</p>
+                )}
+              </div>
+
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Negociação
+                </h2>
+                <p className="mt-2 text-base font-medium text-slate-900">
+                  {deal.title}
+                </p>
+                <p className="mt-2 text-sm text-slate-700">
+                  Estágio:{" "}
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
+                    {STAGE_LABELS[deal.stage] ?? deal.stage}
+                  </span>
+                </p>
+                <p className="mt-2 text-sm text-slate-700">
+                  Valor estimado:{" "}
+                  <span className="font-semibold text-slate-900">
+                    {formatMoney(deal.estimatedValue)}
+                  </span>
+                </p>
+                <p className="mt-2 text-sm text-slate-700">
+                  Responsável: {deal.user?.name ?? "Sem responsável"}
+                </p>
+                <p className="mt-2 text-sm text-slate-500">
+                  Orçamentos: {deal.budgets?.length ?? 0} versão(ões)
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">
+                Histórico de conversas
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Mensagens do WhatsApp com intenção e dados extraídos pela IA.
+              </p>
+            </div>
+
+            {!deal.messages?.length ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+                Nenhuma mensagem registrada para esta negociação.
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {deal.messages.map((message) => {
+                  const inbound = message.direction === "INBOUND";
+                  const intentLabel = message.intent
+                    ? INTENT_LABELS[message.intent] ?? message.intent
+                    : null;
+                  const extracted = formatExtractedData(message.extractedData);
+
+                  return (
+                    <li
+                      key={message.id}
+                      className={`flex ${inbound ? "justify-start" : "justify-end"}`}
+                    >
+                      <article
+                        className={`max-w-[90%] rounded-2xl border px-4 py-3 shadow-sm sm:max-w-[75%] ${
+                          inbound
+                            ? "border-slate-200 bg-white"
+                            : "border-slate-800 bg-slate-900 text-white"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span
+                            className={
+                              inbound ? "text-slate-500" : "text-slate-300"
+                            }
+                          >
+                            {inbound ? "Cliente" : "Equipe"} ·{" "}
+                            {dateTimeFormatter.format(new Date(message.createdAt))}
+                          </span>
+                          {intentLabel && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 font-medium ${
+                                inbound
+                                  ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                                  : "bg-white/10 text-amber-100 ring-1 ring-white/20"
+                              }`}
+                            >
+                              {intentLabel}
+                              {message.intent ? ` (${message.intent})` : ""}
+                            </span>
+                          )}
+                        </div>
+
+                        <p
+                          className={`mt-2 whitespace-pre-wrap text-sm ${
+                            inbound ? "text-slate-800" : "text-slate-50"
+                          }`}
+                        >
+                          {message.content}
+                        </p>
+
+                        {extracted && (
+                          <p
+                            className={`mt-3 rounded-lg px-3 py-2 text-xs ${
+                              inbound
+                                ? "bg-slate-50 text-slate-600"
+                                : "bg-white/10 text-slate-200"
+                            }`}
+                          >
+                            <span className="font-semibold">Dados IA: </span>
+                            {extracted}
+                          </p>
+                        )}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

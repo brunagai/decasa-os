@@ -265,9 +265,12 @@ export default function DealsPage() {
                             key={deal.id}
                             className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
                           >
-                            <p className="truncate text-sm font-semibold text-slate-900">
+                            <Link
+                              href={`/deals/${deal.id}`}
+                              className="truncate text-sm font-semibold text-slate-900 hover:underline"
+                            >
                               {leadName}
-                            </p>
+                            </Link>
                             <p className="mt-1 text-sm font-medium text-slate-700">
                               {formatEstimatedValue(deal.estimatedValue)}
                             </p>
@@ -278,12 +281,20 @@ export default function DealsPage() {
                               {deal.title}
                             </p>
 
-                            <Link
-                              href={`/deals/${deal.id}/budgets`}
-                              className="mt-3 inline-flex text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
-                            >
-                              Orçamentos
-                            </Link>
+                            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+                              <Link
+                                href={`/deals/${deal.id}`}
+                                className="text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
+                              >
+                                Detalhes
+                              </Link>
+                              <Link
+                                href={`/deals/${deal.id}/budgets`}
+                                className="text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
+                              >
+                                Orçamentos
+                              </Link>
+                            </div>
 
                             <div className="mt-3 flex items-center justify-between gap-2">
                               <button

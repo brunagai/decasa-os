@@ -8,17 +8,32 @@ export class DealNotFoundError extends Error {
   }
 }
 
+const userSafeSelect = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
 const dealListInclude = {
   lead: true,
   user: {
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: userSafeSelect,
+  },
+} as const;
+
+const dealDetailInclude = {
+  lead: true,
+  user: {
+    select: userSafeSelect,
+  },
+  budgets: {
+    orderBy: { version: "desc" as const },
+  },
+  messages: {
+    orderBy: { createdAt: "asc" as const },
   },
 } as const;
 
@@ -31,6 +46,28 @@ export async function listDeals() {
     include: dealListInclude,
     orderBy: { createdAt: "desc" },
   });
+}
+
+/**
+ * Returns a single deal with lead, safe user, budgets and messages (createdAt asc).
+ * Throws DealNotFoundError when the id does not exist.
+ */
+export async function getDealById(dealId: string) {
+  const id = dealId.trim();
+  if (!id) {
+    throw new DealNotFoundError(dealId);
+  }
+
+  const deal = await db.deal.findUnique({
+    where: { id },
+    include: dealDetailInclude,
+  });
+
+  if (!deal) {
+    throw new DealNotFoundError(id);
+  }
+
+  return deal;
 }
 
 /**
