@@ -16,6 +16,8 @@ type AppNavProps = {
 export function AppNav({ userName }: AppNavProps) {
   const pathname = usePathname();
   const isLogin = pathname === "/login" || pathname.startsWith("/login/");
+  const isNewLead =
+    pathname === "/leads/new" || pathname.startsWith("/leads/new/");
 
   if (isLogin) {
     return null;
@@ -42,6 +44,17 @@ export function AppNav({ userName }: AppNavProps) {
             </Link>
           );
         })}
+
+        <Link
+          href="/leads/new"
+          className={`rounded-md px-3 py-1.5 font-medium ${
+            isNewLead
+              ? "bg-slate-900 text-white"
+              : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+          }`}
+        >
+          + Novo Lead
+        </Link>
       </nav>
 
       {userName && (
