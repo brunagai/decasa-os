@@ -2,8 +2,14 @@ import {
   DealStage,
   LeadChannel,
   MessageDirection,
+  Prisma,
 } from "@prisma/client";
 import { db } from "@/lib/db";
+import {
+  analyzeMessageIntent,
+  MessageIntent,
+  type IntentAnalysis,
+} from "@/services/aiService";
 import { createLeadWithDeal } from "@/services/leadService";
 
 export class NoActiveUserError extends Error {
@@ -25,7 +31,7 @@ export type ProcessWhatsAppResult = {
   messageId: string;
   createdLead: boolean;
   createdDeal: boolean;
-  intent: { intent: "unknown" };
+  intent: IntentAnalysis;
 };
 
 export function normalizePhone(phone: string): string {
@@ -55,19 +61,72 @@ async function findActiveDealForLead(leadId: string) {
   });
 }
 
+function readEstimatedValue(
+  extractedData: Record<string, unknown>
+): number | null {
+  const raw = extractedData.estimatedValue;
+  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
+    return raw;
+  }
+  if (typeof raw === "string") {
+    const normalized = raw.replace(/[^\d.,-]/g, "").replace(",", ".");
+    const value = Number(normalized);
+    if (Number.isFinite(value) && value >= 0) return value;
+  }
+  return null;
+}
+
+async function applyIntentToDeal(
+  dealId: string,
+  currentStage: DealStage,
+  analysis: IntentAnalysis
+) {
+  const data: Prisma.DealUpdateInput = {};
+
+  if (
+    analysis.intent === MessageIntent.NEW_BUDGET &&
+    currentStage === DealStage.NEW
+  ) {
+    data.stage = DealStage.BUDGETING;
+  }
+
+  if (analysis.intent === MessageIntent.CLOSING) {
+    data.stage = DealStage.NEGOTIATION;
+    data.probability = 50;
+  }
+
+  const estimatedValue = readEstimatedValue(analysis.extractedData);
+  if (estimatedValue != null) {
+    data.estimatedValue = new Prisma.Decimal(estimatedValue);
+  }
+
+  if (Object.keys(data).length === 0) {
+    await db.deal.update({
+      where: { id: dealId },
+      data: { updatedAt: new Date() },
+    });
+    return;
+  }
+
+  await db.deal.update({
+    where: { id: dealId },
+    data,
+  });
+}
+
 /**
  * Processes an inbound WhatsApp message:
- * - finds or creates Lead
- * - ensures an open Deal (creates NEW if missing or only closed deals)
- * - persists Message and returns a stub intent
+ * 1) find/create Lead + open Deal
+ * 2) save Message
+ * 3) analyze intent via AI (safe fallback)
+ * 4) persist intent on Message and update Deal when relevant
  */
 export async function processIncomingWhatsAppMessage(
   input: IncomingWhatsAppMessage
 ): Promise<ProcessWhatsAppResult> {
   const phone = normalizePhone(input.phone);
   const content = input.message.trim();
-  const displayName =
-    input.name?.trim() || `WhatsApp ${phone}`;
+  const displayName = input.name?.trim() || `WhatsApp ${phone}`;
 
   const existingLead = await db.lead.findFirst({
     where: { phone },
@@ -76,6 +135,7 @@ export async function processIncomingWhatsAppMessage(
 
   let leadId: string;
   let dealId: string;
+  let dealStage: DealStage = DealStage.NEW;
   let createdLead = false;
   let createdDeal = false;
 
@@ -89,6 +149,7 @@ export async function processIncomingWhatsAppMessage(
     });
     leadId = created.lead.id;
     dealId = created.deal.id;
+    dealStage = created.deal.stage;
     createdLead = true;
     createdDeal = true;
   } else {
@@ -97,6 +158,7 @@ export async function processIncomingWhatsAppMessage(
 
     if (activeDeal) {
       dealId = activeDeal.id;
+      dealStage = activeDeal.stage;
       await db.deal.update({
         where: { id: dealId },
         data: { updatedAt: new Date() },
@@ -114,6 +176,7 @@ export async function processIncomingWhatsAppMessage(
         },
       });
       dealId = deal.id;
+      dealStage = deal.stage;
       createdDeal = true;
     }
   }
@@ -126,12 +189,24 @@ export async function processIncomingWhatsAppMessage(
     },
   });
 
+  const analysis = await analyzeMessageIntent(content);
+
+  await db.message.update({
+    where: { id: message.id },
+    data: {
+      intent: analysis.intent,
+      extractedData: analysis.extractedData as Prisma.InputJsonValue,
+    },
+  });
+
+  await applyIntentToDeal(dealId, dealStage, analysis);
+
   return {
     leadId,
     dealId,
     messageId: message.id,
     createdLead,
     createdDeal,
-    intent: { intent: "unknown" },
+    intent: analysis,
   };
 }

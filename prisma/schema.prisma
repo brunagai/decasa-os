@@ -101,11 +101,13 @@ model Deal {
 }
 
 model Message {
-  id        String           @id @default(cuid())
-  dealId    String
-  content   String
-  direction MessageDirection @default(INBOUND)
-  createdAt DateTime         @default(now())
+  id            String           @id @default(cuid())
+  dealId        String
+  content       String
+  direction     MessageDirection @default(INBOUND)
+  intent        String?
+  extractedData Json?
+  createdAt     DateTime         @default(now())
 
   deal Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
 
