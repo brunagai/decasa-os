@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
@@ -276,6 +277,13 @@ export default function DealsPage() {
                             <p className="mt-2 line-clamp-2 text-xs text-slate-500">
                               {deal.title}
                             </p>
+
+                            <Link
+                              href={`/deals/${deal.id}/budgets`}
+                              className="mt-3 inline-flex text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
+                            >
+                              Orçamentos
+                            </Link>
 
                             <div className="mt-3 flex items-center justify-between gap-2">
                               <button
