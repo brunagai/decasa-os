@@ -142,13 +142,24 @@ export async function getTodayFollowUpQueue() {
   );
 
   if (dealsMissingActivity.length > 0) {
-    await db.activity.createMany({
-      data: dealsMissingActivity.map((deal) => ({
-        dealId: deal.id,
-        description: `Follow-up: ${deal.title}`,
-        dueDate: startOfDay,
-        completed: false,
-      })),
+    await db.$transaction(async (tx) => {
+      for (const deal of dealsMissingActivity) {
+        const pending = await tx.activity.findFirst({
+          where: { dealId: deal.id, completed: false },
+          select: { id: true },
+        });
+
+        if (pending) continue;
+
+        await tx.activity.create({
+          data: {
+            dealId: deal.id,
+            description: `Follow-up: ${deal.title}`,
+            dueDate: startOfDay,
+            completed: false,
+          },
+        });
+      }
     });
   }
 
@@ -176,17 +187,22 @@ export async function getTodayFollowUpQueue() {
  * Marks an activity as completed. Throws ActivityNotFoundError if missing.
  */
 export async function completeActivity(activityId: string) {
+  const id = activityId.trim();
+  if (!id) {
+    throw new ActivityNotFoundError(activityId);
+  }
+
   const existing = await db.activity.findUnique({
-    where: { id: activityId },
+    where: { id },
     select: { id: true },
   });
 
   if (!existing) {
-    throw new ActivityNotFoundError(activityId);
+    throw new ActivityNotFoundError(id);
   }
 
   return db.activity.update({
-    where: { id: activityId },
+    where: { id },
     data: { completed: true },
     include: {
       deal: {

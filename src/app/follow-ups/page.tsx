@@ -97,6 +97,7 @@ export default function FollowUpsPage() {
 
   async function handleComplete(id: string) {
     setCompletingIds((prev) => new Set(prev).add(id));
+    setError(null);
 
     try {
       const response = await fetch(`/api/follow-ups/${id}/complete`, {
@@ -164,7 +165,7 @@ export default function FollowUpsPage() {
         </div>
       )}
 
-      {!loading && !error && items.length > 0 && (
+      {!loading && items.length > 0 && (
         <ul className="space-y-3">
           {items.map((item) => {
             const overdue = isOverdue(item.dueDate);

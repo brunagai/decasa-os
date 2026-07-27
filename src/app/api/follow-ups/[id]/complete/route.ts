@@ -14,7 +14,14 @@ async function resolveId(params: RouteContext["params"]) {
 }
 
 export async function PATCH(_request: Request, context: RouteContext) {
-  const activityId = await resolveId(context.params);
+  const activityId = (await resolveId(context.params)).trim();
+
+  if (!activityId) {
+    return NextResponse.json(
+      { error: "activity id is required" },
+      { status: 400 }
+    );
+  }
 
   try {
     const activity = await completeActivity(activityId);
