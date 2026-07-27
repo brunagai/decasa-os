@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
 
@@ -30,6 +30,7 @@ const STAGES: { key: DealStage; label: string }[] = [
 ];
 
 const STAGE_ORDER = STAGES.map((stage) => stage.key);
+const STAGE_SET = new Set<string>(STAGE_ORDER);
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -54,23 +55,50 @@ function adjacentStage(
   return STAGE_ORDER[nextIndex];
 }
 
+function isDealItem(value: unknown): value is DealItem {
+  if (!value || typeof value !== "object") return false;
+  const deal = value as Partial<DealItem>;
+  return (
+    typeof deal.id === "string" &&
+    typeof deal.title === "string" &&
+    typeof deal.stage === "string" &&
+    STAGE_SET.has(deal.stage) &&
+    !!deal.lead &&
+    typeof deal.lead === "object" &&
+    !!deal.user &&
+    typeof deal.user === "object"
+  );
+}
+
 export default function DealsPage() {
   const [deals, setDeals] = useState<DealItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updatingIds, setUpdatingIds] = useState<Set<string>>(new Set());
+  const hasLoadedRef = useRef(false);
 
   const loadDeals = useCallback(async () => {
-    setLoading(true);
     setError(null);
+    if (!hasLoadedRef.current) {
+      setInitialLoading(true);
+    } else {
+      setRefreshing(true);
+    }
 
     try {
       const response = await fetch("/api/deals");
       if (!response.ok) {
         throw new Error("Não foi possível carregar o funil de vendas.");
       }
-      const data = (await response.json()) as DealItem[];
+
+      const data: unknown = await response.json();
+      if (!Array.isArray(data) || !data.every(isDealItem)) {
+        throw new Error("Resposta inválida do funil de vendas.");
+      }
+
       setDeals(data);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(
         err instanceof Error
@@ -78,7 +106,8 @@ export default function DealsPage() {
           : "Erro inesperado ao carregar o funil."
       );
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -132,9 +161,13 @@ export default function DealsPage() {
         throw new Error("Não foi possível atualizar o estágio do negócio.");
       }
 
-      const updated = (await response.json()) as DealItem;
+      const updated: unknown = await response.json();
+      if (!isDealItem(updated)) {
+        throw new Error("Resposta inválida ao atualizar o estágio.");
+      }
+
       setDeals((prev) =>
-        prev.map((deal) => (deal.id === dealId ? { ...deal, ...updated } : deal))
+        prev.map((deal) => (deal.id === dealId ? updated : deal))
       );
     } catch (err) {
       setDeals((prev) =>
@@ -158,23 +191,28 @@ export default function DealsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Funil de vendas
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Negociações organizadas por estágio. Use as setas para avançar ou
-          retroceder no funil.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Funil de vendas
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Negociações organizadas por estágio. Use as setas para avançar ou
+            retroceder no funil.
+          </p>
+        </div>
+        {refreshing && (
+          <p className="text-xs font-medium text-slate-500">Atualizando...</p>
+        )}
       </div>
 
-      {loading && (
+      {initialLoading && (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
           Carregando funil...
         </div>
       )}
 
-      {!loading && error && (
+      {!initialLoading && error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-6 shadow-sm">
           <p className="text-sm font-medium text-red-800">{error}</p>
           <button
@@ -187,7 +225,7 @@ export default function DealsPage() {
         </div>
       )}
 
-      {!loading && (!error || deals.length > 0) && (
+      {!initialLoading && (!error || deals.length > 0) && (
         <div className="overflow-x-auto pb-2">
           <div className="flex min-w-max gap-4">
             {STAGES.map((stage) => {
@@ -218,6 +256,8 @@ export default function DealsPage() {
                         const canGoBack = adjacentStage(deal.stage, -1) != null;
                         const canGoForward =
                           adjacentStage(deal.stage, 1) != null;
+                        const leadName = deal.lead?.name ?? "Lead sem nome";
+                        const ownerName = deal.user?.name ?? "Sem responsável";
 
                         return (
                           <article
@@ -225,13 +265,13 @@ export default function DealsPage() {
                             className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
                           >
                             <p className="truncate text-sm font-semibold text-slate-900">
-                              {deal.lead.name}
+                              {leadName}
                             </p>
                             <p className="mt-1 text-sm font-medium text-slate-700">
                               {formatEstimatedValue(deal.estimatedValue)}
                             </p>
                             <p className="mt-1 text-xs text-slate-500">
-                              Resp.: {deal.user.name}
+                              Resp.: {ownerName}
                             </p>
                             <p className="mt-2 line-clamp-2 text-xs text-slate-500">
                               {deal.title}
