@@ -14,7 +14,14 @@ async function resolveDealId(params: RouteContext["params"]) {
 }
 
 export async function GET(_request: Request, context: RouteContext) {
-  const dealId = await resolveDealId(context.params);
+  const dealId = (await resolveDealId(context.params)).trim();
+
+  if (!dealId) {
+    return NextResponse.json(
+      { error: "deal id is required" },
+      { status: 400 }
+    );
+  }
 
   try {
     const budgets = await listBudgetsByDeal(dealId);

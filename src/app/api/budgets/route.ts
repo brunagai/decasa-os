@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createBudget,
   DealNotFoundError,
+  InvalidBudgetInputError,
 } from "@/services/budgetService";
 
 const budgetItemSchema = z.object({
@@ -47,6 +48,10 @@ export async function POST(request: NextRequest) {
     const budget = await createBudget(parsed.data);
     return NextResponse.json(budget, { status: 201 });
   } catch (error) {
+    if (error instanceof InvalidBudgetInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     if (error instanceof DealNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }
