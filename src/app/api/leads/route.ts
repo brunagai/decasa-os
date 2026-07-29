@@ -7,6 +7,8 @@ import {
   UserNotFoundError,
 } from "@/services/leadService";
 
+export const dynamic = "force-dynamic";
+
 const createLeadSchema = z.object({
   name: z.string().trim().min(1, "name cannot be empty"),
   phone: z.string().trim().min(1, "phone cannot be empty"),

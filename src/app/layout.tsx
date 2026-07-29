@@ -5,6 +5,8 @@ import { AuthSessionProvider } from "@/components/AuthSessionProvider";
 import { auth } from "@/lib/auth";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "DeCasa OS",
   description: "Sistema Operacional Comercial Inteligente — DeCasa Esquadrias",

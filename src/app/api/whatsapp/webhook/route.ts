@@ -7,6 +7,8 @@ import {
   processIncomingWhatsAppMessage,
 } from "@/services/whatsappService";
 
+export const dynamic = "force-dynamic";
+
 const webhookSchema = z.object({
   phone: z.string().trim().min(1, "phone cannot be empty"),
   message: z.string().trim().min(1, "message cannot be empty"),

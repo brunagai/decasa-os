@@ -4,6 +4,8 @@ import {
   completeActivity,
 } from "@/services/followUpService";
 
+export const dynamic = "force-dynamic";
+
 type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
 };

@@ -4,6 +4,8 @@ import {
   listBudgetsByDeal,
 } from "@/services/budgetService";
 
+export const dynamic = "force-dynamic";
+
 type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
 };

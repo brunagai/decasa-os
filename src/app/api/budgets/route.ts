@@ -6,6 +6,8 @@ import {
   InvalidBudgetInputError,
 } from "@/services/budgetService";
 
+export const dynamic = "force-dynamic";
+
 const budgetItemSchema = z.object({
   description: z
     .string()

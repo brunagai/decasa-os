@@ -6,6 +6,8 @@ import {
   updateDealStage,
 } from "@/services/dealService";
 
+export const dynamic = "force-dynamic";
+
 const updateStageSchema = z.object({
   stage: z.nativeEnum(DealStage),
 });

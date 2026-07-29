@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { DealNotFoundError, getDealById } from "@/services/dealService";
 
+export const dynamic = "force-dynamic";
+
 type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
 };

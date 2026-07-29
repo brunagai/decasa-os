@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { listDeals } from "@/services/dealService";
 
+export const dynamic = "force-dynamic";
+
+
 export async function GET() {
   try {
     const deals = await listDeals();
