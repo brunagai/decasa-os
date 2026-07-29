@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/deals", label: "Funil" },
   { href: "/messages", label: "Mensagens" },
   { href: "/reports", label: "Relatórios" },
+  { href: "/settings", label: "Configurações" },
 ];
 
 type AppNavProps = {
