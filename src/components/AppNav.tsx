@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 const NAV_ITEMS = [
   { href: "/follow-ups", label: "Fila do dia" },
   { href: "/deals", label: "Funil" },
+  { href: "/reports", label: "Relatórios" },
 ];
 
 type AppNavProps = {
