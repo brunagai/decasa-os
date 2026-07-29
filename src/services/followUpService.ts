@@ -1,5 +1,8 @@
 import { DealStage, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { getSaoPauloDayBounds } from "@/lib/dates";
+
+export { getSaoPauloDayBounds };
 
 export class ActivityNotFoundError extends Error {
   constructor(activityId: string) {
@@ -7,8 +10,6 @@ export class ActivityNotFoundError extends Error {
     this.name = "ActivityNotFoundError";
   }
 }
-
-const SAO_PAULO_TZ = "America/Sao_Paulo";
 
 const dealSafeInclude = {
   lead: true,
@@ -31,61 +32,6 @@ type ActivityWithDeal = Prisma.ActivityGetPayload<{
     };
   };
 }>;
-
-/**
- * Returns start/end of "today" in America/Sao_Paulo as UTC Date bounds,
- * plus the calendar date string (YYYY-MM-DD) for dueDate assignment.
- */
-export function getSaoPauloDayBounds(now = new Date()) {
-  const dateStr = new Intl.DateTimeFormat("en-CA", {
-    timeZone: SAO_PAULO_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-
-  // en-CA yields YYYY-MM-DD
-  const start = saoPauloLocalToUtc(dateStr, "00:00:00.000");
-  const end = saoPauloLocalToUtc(dateStr, "23:59:59.999");
-
-  return { dateStr, startOfDay: start, endOfDay: end };
-}
-
-/**
- * Converts a Sao Paulo local date+time into a UTC Date.
- * Uses the timezone offset for that instant via Intl parts.
- */
-function saoPauloLocalToUtc(dateStr: string, timeStr: string): Date {
-  // First approximation as UTC, then adjust by SP offset at that moment
-  const rough = new Date(`${dateStr}T${timeStr}Z`);
-  const offsetMinutes = getTimeZoneOffsetMinutes(SAO_PAULO_TZ, rough);
-  return new Date(rough.getTime() - offsetMinutes * 60_000);
-}
-
-function getTimeZoneOffsetMinutes(timeZone: string, date: Date): number {
-  const dtf = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    timeZoneName: "shortOffset",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
-
-  const parts = dtf.formatToParts(date);
-  const tzName = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
-  // Examples: "GMT-3", "GMT-03:00", "GMT+5:30"
-  const match = tzName.match(/GMT([+-])(\d+)(?::(\d+))?/i);
-  if (!match) return 0;
-
-  const sign = match[1] === "-" ? -1 : 1;
-  const hours = Number(match[2]);
-  const minutes = Number(match[3] ?? "0");
-  return sign * (hours * 60 + minutes);
-}
 
 function estimatedValueNumber(value: Prisma.Decimal | null | undefined): number {
   return value == null ? 0 : Number(value);

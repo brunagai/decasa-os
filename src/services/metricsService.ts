@@ -1,6 +1,6 @@
 import { DealStage, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getSaoPauloDayBounds } from "@/services/followUpService";
+import { getSaoPauloDayBounds } from "@/lib/dates";
 
 const STAGE_ORDER: DealStage[] = [
   DealStage.NEW,

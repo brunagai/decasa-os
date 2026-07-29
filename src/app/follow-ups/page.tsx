@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isDueToday, isOverdue } from "@/lib/dates";
 
 type FollowUpItem = {
   id: string;
@@ -57,15 +58,6 @@ const EMPTY_COPY: Record<
 
 const FADE_OUT_MS = 280;
 
-function saoPauloDateKey(date: Date | string) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(typeof date === "string" ? new Date(date) : date);
-}
-
 function formatPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
   if (digits.length === 11) {
@@ -84,14 +76,6 @@ function formatDueDate(dueDate: string) {
     month: "2-digit",
     year: "numeric",
   }).format(new Date(dueDate));
-}
-
-function isOverdue(dueDate: string) {
-  return saoPauloDateKey(dueDate) < saoPauloDateKey(new Date());
-}
-
-function isDueToday(dueDate: string) {
-  return saoPauloDateKey(dueDate) === saoPauloDateKey(new Date());
 }
 
 export default function FollowUpsPage() {

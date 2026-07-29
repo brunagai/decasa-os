@@ -1,5 +1,8 @@
 import { DealStage, LeadChannel, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { normalizePhone } from "@/lib/phone";
+
+export { normalizePhone };
 
 export class UserNotFoundError extends Error {
   constructor(userId: string) {
@@ -45,11 +48,6 @@ export type CreateLeadResult = {
     updatedAt: Date;
   };
 };
-
-/** Keeps only digits so all callers store phones in the same format. */
-export function normalizePhone(phone: string): string {
-  return phone.replace(/\D/g, "");
-}
 
 /**
  * Creates a Lead and its initial Deal in a single transaction.
