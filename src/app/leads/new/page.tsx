@@ -5,7 +5,6 @@ import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { z } from "zod";
-import instagram from "next-auth/providers/instagram";
 
 const CHANNELS = [
   { value: "WHATSAPP", label: "WhatsApp" },
@@ -52,6 +51,7 @@ export default function NewLeadPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [instagram, setInstagram] = useState("");
   const [channel, setChannel] =
     useState<(typeof CHANNELS)[number]["value"]>("WHATSAPP");
   const [error, setError] = useState<string | null>(null);
@@ -219,6 +219,27 @@ export default function NewLeadPage() {
           />
           {fieldErrors.email && (
             <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="instagram"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Instagram{" "}
+            <span className="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <input
+            id="instagram"
+            name="instagram"
+            value={instagram}
+            onChange={(e) => setInstagram(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+            placeholder="@usuario"
+          />
+          {fieldErrors.instagram && (
+            <p className="mt-1 text-xs text-red-600">{fieldErrors.instagram}</p>
           )}
         </div>
 
