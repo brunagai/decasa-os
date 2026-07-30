@@ -5,6 +5,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { z } from "zod";
+import instagram from "next-auth/providers/instagram";
 
 const CHANNELS = [
   { value: "WHATSAPP", label: "WhatsApp" },
@@ -78,6 +79,7 @@ export default function NewLeadPage() {
       name,
       phone,
       email,
+      instagram,
       channel,
     });
 
@@ -102,6 +104,9 @@ export default function NewLeadPage() {
         userId,
         ...(parsed.data.email
           ? { email: parsed.data.email }
+          : {}),
+        ...(parsed.data.instagram
+          ? { instagram: parsed.data.instagram }
           : {}),
       };
 
