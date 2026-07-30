@@ -328,7 +328,7 @@ export default function DealsPage() {
 
                               {deal.lead?.phone && (
                                   <a
-                                  href={`https://wa.me/${deal.lead.phone.replace(/\D/g, "")}?text=Olá%20,${encodeURIComponent(deal.lead.name)},%20passando%20para%20falar%20sobre%20o%20seu%20atendimento%20no%20DeCasa!`}
+                                  href={`https://wa.me/${deal.lead.phone.replace(/\D/g, "")}?text=Olá%20%2C%20${encodeURIComponent(deal.lead.name)},%20passando%20para%20falar%20sobre%20o%20seu%20atendimento%20no%20DeCasa!`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-xs font-medium text-green-600 underline-offset-2 hover:underline"
@@ -355,6 +355,7 @@ export default function DealsPage() {
                                   E-mail
                                 </a>
                             )}
+                          </div>
 
                             <div className="mt-3 flex items-center justify-between gap-2">
                               <button
