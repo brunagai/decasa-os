@@ -24,6 +24,7 @@ export type CreateLeadInput = {
   channel: LeadChannel;
   userId: string;
   email?: string;
+  instagram?: string;
 };
 
 export type CreateLeadResult = {
@@ -32,6 +33,7 @@ export type CreateLeadResult = {
     name: string;
     phone: string;
     email: string | null;
+    instagram: string | null;
     channel: LeadChannel;
     createdAt: Date;
     updatedAt: Date;
@@ -59,6 +61,7 @@ export async function createLeadWithDeal(
   const name = input.name.trim();
   const phone = normalizePhone(input.phone);
   const email = input.email?.trim() || undefined;
+  const instagram = input.instagram?.trim() || undefined;
 
   if (!name) {
     throw new InvalidLeadInputError("name cannot be empty");
@@ -85,6 +88,7 @@ export async function createLeadWithDeal(
         name,
         phone,
         email,
+        instagram,
         channel: input.channel,
       },
     });

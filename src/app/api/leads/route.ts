@@ -6,6 +6,7 @@ import {
   InvalidLeadInputError,
   UserNotFoundError,
 } from "@/services/leadService";
+import instagram from "next-auth/providers/instagram";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,10 @@ const createLeadSchema = z.object({
   email: z.preprocess(
     (value) => (value === "" || value === null ? undefined : value),
     z.string().trim().email("email must be a valid email address").optional()
+  ),
+  instagram: z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    z.string().trim().optional()
   ),
 });
 
