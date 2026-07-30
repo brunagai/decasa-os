@@ -1,5 +1,6 @@
 "use client";
 
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import packageJson from "../../../package.json";
 
@@ -10,6 +11,13 @@ const ROLE_LABELS: Record<string, string> = {
 
 const TIME_ZONE = "America/Sao_Paulo";
 
+type SafeUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+};
+
 export default function SettingsPage() {
   const { data: session, status } = useSession();
   const loading = status === "loading";
@@ -17,6 +25,95 @@ export default function SettingsPage() {
 
   const role = session?.user?.role;
   const roleLabel = role ? ROLE_LABELS[role] ?? role : "—";
+  const isAdmin = role === "ADMIN";
+
+  const [users, setUsers] = useState<SafeUser[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [passwordDrafts, setPasswordDrafts] = useState<Record<string, string>>(
+    {}
+  );
+  const [savingUserId, setSavingUserId] = useState<string | null>(null);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const loadUsers = useCallback(async () => {
+    if (!isAdmin) return;
+
+    setUsersLoading(true);
+    setUsersError(null);
+
+    try {
+      const response = await fetch("/api/users");
+      if (!response.ok) {
+        throw new Error("Não foi possível carregar os usuários.");
+      }
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) {
+        throw new Error("Resposta inválida da lista de usuários.");
+      }
+      setUsers(data as SafeUser[]);
+    } catch (err) {
+      setUsersError(
+        err instanceof Error ? err.message : "Erro ao carregar usuários."
+      );
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (authenticated && isAdmin) {
+      void loadUsers();
+    }
+  }, [authenticated, isAdmin, loadUsers]);
+
+  async function handleResetPassword(
+    event: FormEvent<HTMLFormElement>,
+    userId: string
+  ) {
+    event.preventDefault();
+    const password = (passwordDrafts[userId] ?? "").trim();
+    setPasswordMessage(null);
+    setPasswordError(null);
+
+    if (password.length < 8) {
+      setPasswordError("A nova senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+
+    setSavingUserId(userId);
+
+    try {
+      const response = await fetch(`/api/users/${userId}/password`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível redefinir a senha.");
+      }
+
+      setPasswordDrafts((prev) => {
+        const next = { ...prev };
+        delete next[userId];
+        return next;
+      });
+      setPasswordMessage("Senha atualizada com sucesso.");
+    } catch (err) {
+      setPasswordError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao redefinir a senha."
+      );
+    } finally {
+      setSavingUserId(null);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -107,6 +204,124 @@ export default function SettingsPage() {
               </div>
             </dl>
           </section>
+
+          {isAdmin ? (
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Usuários e senhas
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Como administrador, você pode redefinir a senha de qualquer
+                usuário. A nova senha precisa ter pelo menos 8 caracteres.
+              </p>
+
+              {usersLoading && (
+                <p className="mt-4 text-sm text-slate-500">
+                  Carregando usuários...
+                </p>
+              )}
+
+              {usersError && (
+                <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <p>{usersError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadUsers()}
+                    className="mt-2 font-medium underline"
+                  >
+                    Tentar de novo
+                  </button>
+                </div>
+              )}
+
+              {passwordMessage && (
+                <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                  {passwordMessage}
+                </p>
+              )}
+
+              {passwordError && (
+                <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {passwordError}
+                </p>
+              )}
+
+              {!usersLoading && !usersError && (
+                <ul className="mt-4 space-y-4">
+                  {users.map((user) => (
+                    <li
+                      key={user.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50/60 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-medium text-slate-900">
+                            {user.name}
+                          </p>
+                          <p className="text-sm text-slate-600">{user.email}</p>
+                        </div>
+                        <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
+                          {ROLE_LABELS[user.role] ?? user.role}
+                        </span>
+                      </div>
+
+                      <form
+                        onSubmit={(event) =>
+                          void handleResetPassword(event, user.id)
+                        }
+                        className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+                      >
+                        <div className="flex-1">
+                          <label
+                            htmlFor={`password-${user.id}`}
+                            className="block text-xs font-medium text-slate-600"
+                          >
+                            Nova senha
+                          </label>
+                          <input
+                            id={`password-${user.id}`}
+                            type="password"
+                            autoComplete="new-password"
+                            value={passwordDrafts[user.id] ?? ""}
+                            onChange={(e) =>
+                              setPasswordDrafts((prev) => ({
+                                ...prev,
+                                [user.id]: e.target.value,
+                              }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                            placeholder="Mínimo 8 caracteres"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={savingUserId === user.id}
+                          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                        >
+                          {savingUserId === user.id
+                            ? "Salvando..."
+                            : "Redefinir senha"}
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : (
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Senha
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Se você esqueceu a senha, peça ao{" "}
+                <strong className="font-semibold text-slate-800">
+                  administrador
+                </strong>{" "}
+                do DeCasa OS para redefinir em Configurações.
+              </p>
+            </section>
+          )}
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">

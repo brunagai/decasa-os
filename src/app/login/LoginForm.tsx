@@ -105,6 +105,11 @@ export default function LoginForm() {
             {loading ? "Entrando..." : "Entrar"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-xs text-slate-500">
+          Esqueceu a senha? Peça ao administrador para redefinir em
+          Configurações.
+        </p>
       </div>
     </div>
   );

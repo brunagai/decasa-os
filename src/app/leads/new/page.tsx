@@ -15,7 +15,7 @@ const CHANNELS = [
 ] as const;
 
 const createLeadFormSchema = z.object({
-  name: z.string().trim().min(1, "Informe o nome do lead."),
+  name: z.string().trim().min(1, "Informe o nome do cliente."),
   phone: z
     .string()
     .trim()
@@ -69,7 +69,7 @@ export default function NewLeadPage() {
     setFieldErrors({});
 
     if (!userId) {
-      setError("Sessão inválida. Faça login novamente para cadastrar o lead.");
+      setError("Sessão inválida. Faça login novamente para cadastrar o cliente.");
       return;
     }
 
@@ -114,7 +114,7 @@ export default function NewLeadPage() {
         const body = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        throw new Error(body?.error || "Não foi possível cadastrar o lead.");
+        throw new Error(body?.error || "Não foi possível cadastrar o cliente.");
       }
 
       const result = (await response.json()) as CreateLeadApiResult;
@@ -124,7 +124,7 @@ export default function NewLeadPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Erro inesperado ao cadastrar o lead."
+          : "Erro inesperado ao cadastrar o cliente."
       );
     } finally {
       setSubmitting(false);
@@ -141,10 +141,10 @@ export default function NewLeadPage() {
           ← Voltar ao funil
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-          Novo lead
+          Novo cliente
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cadastre um lead e abra automaticamente a negociação inicial.
+          Cadastre um cliente e abra automaticamente a negociação inicial.
         </p>
       </div>
 
@@ -264,7 +264,7 @@ export default function NewLeadPage() {
           disabled={!canSubmit}
           className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? "Salvando..." : "Cadastrar lead"}
+          {submitting ? "Salvando..." : "Cadastrar cliente"}
         </button>
       </form>
     </div>

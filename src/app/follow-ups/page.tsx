@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isDueToday, isOverdue } from "@/lib/dates";
+import {
+  getSaoPauloDateKey,
+  getTomorrowSaoPauloDateKey,
+  isDueToday,
+  isOverdue,
+} from "@/lib/dates";
 
 type FollowUpItem = {
   id: string;
@@ -43,16 +48,16 @@ const EMPTY_COPY: Record<
   today: {
     title: "Nenhuma pendência para hoje",
     description:
-      "Não há follow-ups com vencimento na data de hoje em São Paulo.",
+      "Não há retornos com vencimento na data de hoje (horário de Brasília).",
   },
   overdue: {
     title: "Nenhuma atividade atrasada",
-    description: "Ótimo — não há follow-ups vencidos em aberto.",
+    description: "Ótimo — não há retornos vencidos em aberto.",
   },
   all: {
     title: "Nenhuma pendência na fila",
     description:
-      "Quando houver follow-ups vencidos ou do dia, eles aparecerão aqui.",
+      "Quando houver retornos vencidos ou do dia, eles aparecerão aqui.",
   },
 };
 
@@ -85,8 +90,15 @@ export default function FollowUpsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
+  const [reschedulingIds, setReschedulingIds] = useState<Set<string>>(
+    new Set()
+  );
   const [fadingIds, setFadingIds] = useState<Set<string>>(new Set());
+  const [pickedDates, setPickedDates] = useState<Record<string, string>>({});
   const hasLoadedRef = useRef(false);
+
+  const todayKey = getSaoPauloDateKey();
+  const tomorrowKey = getTomorrowSaoPauloDateKey();
 
   const loadQueue = useCallback(async () => {
     setError(null);
@@ -147,6 +159,34 @@ export default function FollowUpsPage() {
     return items;
   }, [items, filter]);
 
+  function removeItemWithFade(id: string) {
+    setFadingIds((prev) => new Set(prev).add(id));
+
+    window.setTimeout(() => {
+      setItems((prev) => prev.filter((item) => item.id !== id));
+      setFadingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setCompletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setReschedulingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setPickedDates((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }, FADE_OUT_MS);
+  }
+
   async function handleComplete(id: string) {
     setCompletingIds((prev) => new Set(prev).add(id));
     setError(null);
@@ -160,21 +200,7 @@ export default function FollowUpsPage() {
         throw new Error("Não foi possível concluir a atividade.");
       }
 
-      setFadingIds((prev) => new Set(prev).add(id));
-
-      window.setTimeout(() => {
-        setItems((prev) => prev.filter((item) => item.id !== id));
-        setFadingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-        setCompletingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-      }, FADE_OUT_MS);
+      removeItemWithFade(id);
     } catch (err) {
       setError(
         err instanceof Error
@@ -182,6 +208,57 @@ export default function FollowUpsPage() {
           : "Erro inesperado ao concluir a atividade."
       );
       setCompletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  async function handleReschedule(id: string, dueDateKey: string) {
+    setReschedulingIds((prev) => new Set(prev).add(id));
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/follow-ups/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dueDate: dueDateKey }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(
+          body?.error || "Não foi possível remarcar o retorno."
+        );
+      }
+
+      const updated = (await response.json()) as FollowUpItem;
+      const stillInQueue =
+        isOverdue(updated.dueDate) || isDueToday(updated.dueDate);
+
+      if (!stillInQueue) {
+        removeItemWithFade(id);
+        return;
+      }
+
+      setItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, ...updated } : item))
+      );
+      setReschedulingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao remarcar o retorno."
+      );
+      setReschedulingIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
         return next;
@@ -199,7 +276,8 @@ export default function FollowUpsPage() {
             Fila do dia
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Follow-ups pendentes para hoje e atrasados, em ordem de prioridade.
+            Retornos pendentes para hoje e atrasados, em ordem de prioridade.
+            Remarque para amanhã ou escolha outra data.
           </p>
         </div>
         {refreshing && (
@@ -273,11 +351,14 @@ export default function FollowUpsPage() {
               {filteredItems.map((item) => {
                 const overdue = isOverdue(item.dueDate);
                 const completing = completingIds.has(item.id);
+                const rescheduling = reschedulingIds.has(item.id);
                 const fading = fadingIds.has(item.id);
+                const busy = completing || rescheduling || fading;
                 const stageLabel =
                   STAGE_LABELS[item.deal.stage] ?? item.deal.stage;
-                const leadName = item.deal.lead?.name ?? "Lead sem nome";
+                const leadName = item.deal.lead?.name ?? "Cliente sem nome";
                 const leadPhone = item.deal.lead?.phone ?? "-";
+                const pickedDate = pickedDates[item.id] ?? tomorrowKey;
 
                 return (
                   <li
@@ -327,14 +408,54 @@ export default function FollowUpsPage() {
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={completing || fading}
-                        onClick={() => void handleComplete(item.id)}
-                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {completing || fading ? "Concluindo..." : "Concluir"}
-                      </button>
+                      <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-[12rem]">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleComplete(item.id)}
+                          className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {completing || fading ? "Concluindo..." : "Concluir"}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void handleReschedule(item.id, tomorrowKey)
+                          }
+                          className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {rescheduling ? "Remarcando..." : "Para amanhã"}
+                        </button>
+
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="date"
+                            min={todayKey}
+                            value={pickedDate}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setPickedDates((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-400 disabled:opacity-60"
+                            aria-label="Escolher outra data"
+                          />
+                          <button
+                            type="button"
+                            disabled={busy || !pickedDate}
+                            onClick={() =>
+                              void handleReschedule(item.id, pickedDate)
+                            }
+                            className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            Ok
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </li>
                 );

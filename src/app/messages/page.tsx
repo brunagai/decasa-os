@@ -133,7 +133,7 @@ export default function MessagesPage() {
         <ul className="space-y-3">
           {messages.map((message) => {
             const inbound = message.direction === "INBOUND";
-            const leadName = message.deal?.lead?.name ?? "Lead sem nome";
+            const leadName = message.deal?.lead?.name ?? "Cliente sem nome";
             const leadPhone = message.deal?.lead?.phone ?? "-";
             const intentLabel = message.intent
               ? INTENT_LABELS[message.intent] ?? message.intent

@@ -1,6 +1,10 @@
 import { DealStage, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getSaoPauloDayBounds } from "@/lib/dates";
+import {
+  getSaoPauloDayBounds,
+  isValidSaoPauloDateKey,
+  saoPauloDateKeyToStartOfDay,
+} from "@/lib/dates";
 
 export { getSaoPauloDayBounds };
 
@@ -150,6 +154,50 @@ export async function completeActivity(activityId: string) {
   return db.activity.update({
     where: { id },
     data: { completed: true },
+    include: {
+      deal: {
+        include: dealSafeInclude,
+      },
+    },
+  });
+}
+
+export class InvalidDueDateError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidDueDateError";
+  }
+}
+
+/**
+ * Updates an activity dueDate from a YYYY-MM-DD calendar key (Sao Paulo day start).
+ */
+export async function rescheduleActivity(
+  activityId: string,
+  dueDateKey: string
+) {
+  const id = activityId.trim();
+  if (!id) {
+    throw new ActivityNotFoundError(activityId);
+  }
+
+  const key = dueDateKey.trim();
+  if (!isValidSaoPauloDateKey(key)) {
+    throw new InvalidDueDateError("dueDate must be a valid YYYY-MM-DD date");
+  }
+
+  const existing = await db.activity.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new ActivityNotFoundError(id);
+  }
+
+  return db.activity.update({
+    where: { id },
+    data: { dueDate: saoPauloDateKeyToStartOfDay(key) },
     include: {
       deal: {
         include: dealSafeInclude,

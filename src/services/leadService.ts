@@ -105,3 +105,53 @@ export async function createLeadWithDeal(
 
   return result;
 }
+
+export type UpdateLeadBasicInput = {
+  name: string;
+  phone: string;
+};
+
+export class LeadNotFoundError extends Error {
+  constructor(leadId: string) {
+    super(`Lead not found: ${leadId}`);
+    this.name = "LeadNotFoundError";
+  }
+}
+
+/**
+ * Updates basic lead fields (name + phone). Does not change channel/email.
+ */
+export async function updateLeadBasicInfo(
+  leadId: string,
+  input: UpdateLeadBasicInput
+) {
+  const id = leadId.trim();
+  if (!id) {
+    throw new LeadNotFoundError(leadId);
+  }
+
+  const name = input.name.trim();
+  const phone = normalizePhone(input.phone);
+
+  if (!name) {
+    throw new InvalidLeadInputError("name cannot be empty");
+  }
+
+  if (phone.length < 8) {
+    throw new InvalidLeadInputError("phone must contain at least 8 digits");
+  }
+
+  const existing = await db.lead.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new LeadNotFoundError(id);
+  }
+
+  return db.lead.update({
+    where: { id },
+    data: { name, phone },
+  });
+}

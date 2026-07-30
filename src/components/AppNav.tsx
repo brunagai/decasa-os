@@ -56,7 +56,7 @@ export function AppNav({ userName }: AppNavProps) {
               : "bg-slate-100 text-slate-800 hover:bg-slate-200"
           }`}
         >
-          + Novo Lead
+          + Novo Cliente
         </Link>
       </nav>
 

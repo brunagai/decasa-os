@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { filterDealsBySearch } from "@/lib/dealSearch";
 
 type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
 
@@ -73,6 +74,7 @@ function isDealItem(value: unknown): value is DealItem {
 
 export default function DealsPage() {
   const [deals, setDeals] = useState<DealItem[]>([]);
+  const [search, setSearch] = useState("");
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +118,11 @@ export default function DealsPage() {
     void loadDeals();
   }, [loadDeals]);
 
+  const filteredDeals = useMemo(
+    () => filterDealsBySearch(deals, search),
+    [deals, search]
+  );
+
   const dealsByStage = useMemo(() => {
     const grouped: Record<DealStage, DealItem[]> = {
       NEW: [],
@@ -125,14 +132,14 @@ export default function DealsPage() {
       LOST: [],
     };
 
-    for (const deal of deals) {
+    for (const deal of filteredDeals) {
       if (grouped[deal.stage]) {
         grouped[deal.stage].push(deal);
       }
     }
 
     return grouped;
-  }, [deals]);
+  }, [filteredDeals]);
 
   async function moveDeal(dealId: string, direction: -1 | 1) {
     const current = deals.find((deal) => deal.id === dealId);
@@ -207,6 +214,28 @@ export default function DealsPage() {
         )}
       </div>
 
+      {!initialLoading && (
+        <div className="max-w-md">
+          <label htmlFor="deal-search" className="sr-only">
+            Buscar cliente por nome ou telefone
+          </label>
+          <input
+            id="deal-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nome ou telefone..."
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+          />
+          {search.trim() && (
+            <p className="mt-1 text-xs text-slate-500">
+              {filteredDeals.length === 0
+                ? "Nenhuma negociação encontrada."
+                : `${filteredDeals.length} negociação(ões) encontrada(s).`}
+            </p>
+          )}
+        </div>
+      )}
       {initialLoading && (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
           Carregando funil...
@@ -257,7 +286,7 @@ export default function DealsPage() {
                         const canGoBack = adjacentStage(deal.stage, -1) != null;
                         const canGoForward =
                           adjacentStage(deal.stage, 1) != null;
-                        const leadName = deal.lead?.name ?? "Lead sem nome";
+                        const leadName = deal.lead?.name ?? "Cliente sem nome";
                         const ownerName = deal.user?.name ?? "Sem responsável";
 
                         return (

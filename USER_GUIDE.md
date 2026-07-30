@@ -1,10 +1,8 @@
 # DeCasa OS — Guia Prático do Dia a Dia
 
-Bem-vinda ao **DeCasa OS**.
+Bem-vindo(a) ao **DeCasa OS**.
 
 Este manual é para quem vende na DeCasa Esquadrias: atende no WhatsApp, faz orçamento, faz retorno e acompanha se fechou ou não. **Não precisa saber de programação.** Aqui o foco é: *o que eu faço agora na tela*.
-
-> **Importante:** algumas palavras na tela ainda aparecem em inglês de sistema (como **Lead**). Neste guia usamos a linguagem da loja. Quando a tela disser “Lead”, leia como **cliente novo / contato para vender**.
 
 ---
 
@@ -30,14 +28,14 @@ Use esta ordem no dia a dia:
 1. **Entre** no DeCasa OS.
 2. Abra a **Fila do dia**.
 3. Atenda primeiro as **Atrasadas**, depois as de **Hoje**.
-4. Cadastre quem chegou novo (**+ Novo Lead** na barra — significa novo cliente).
-5. Atualize a fase no **Funil** (Novo → Orçamento → Negociação → Ganho ou Perdido).
+4. Cadastre quem chegou novo (**+ Novo Cliente** na barra).
+5. Atualize a fase no **Funil** (Novo → Em Orçamento → Em Negociação → Ganho ou Perdido).
 6. Antes de falar valor, confira o **orçamento** daquela negociação.
 7. Se precisar reler a conversa, abra **Mensagens** ou os **Detalhes** do cliente.
 8. No fim do dia, olhe **Relatórios**.
 9. Clique em **Sair** antes de deixar o computador.
 
-**Exemplo rápido:** Maria pediu orçamento de janela de alumínio. Você cadastra Maria → cria/consulta o orçamento → manda o valor pelo WhatsApp do celular → marca a fase **Em Orçamento** ou **Em Negociação** → quando ela responder, conclui o item da fila → se fechar, marca **Ganho**.
+**Exemplo rápido:** Maria pediu orçamento de janela de alumínio. Você cadastra Maria → cria/consulta o orçamento → manda o valor pelo WhatsApp do celular → marca a fase **Em Orçamento** ou **Em Negociação** → quando ela responder, conclui o item da fila (ou remarca para amanhã) → se fechar, marca **Ganho**.
 
 ---
 
@@ -51,7 +49,8 @@ Use esta ordem no dia a dia:
 3. Clique em **Entrar**.
 4. Você cai na **Fila do dia**.
 
-Se aparecer “e-mail ou senha inválidos”, confira Caps Lock e o e-mail. Se esqueceu a senha, veja a seção [Se der problema…](#10-se-der-problema).
+Se aparecer “e-mail ou senha inválidos”, confira Caps Lock e o e-mail.  
+Se esqueceu a senha: **não há “esqueci minha senha” por e-mail**. Peça ao **administrador** para redefinir em **Configurações** (veja abaixo).
 
 ### Depois de entrar — a barra de cima
 
@@ -62,7 +61,7 @@ Você verá atalhos para:
 - **Mensagens**
 - **Relatórios**
 - **Configurações**
-- **+ Novo Lead** (= cadastrar novo cliente)
+- **+ Novo Cliente**
 - Seu nome e **Sair**
 
 ### Configurações (seu perfil)
@@ -73,14 +72,23 @@ Em **Configurações** você confere:
 - E-mail
 - Cargo (**Administrador** ou **Vendedor**)
 
-**Sobre o cargo (na prática de hoje):**
+**Sobre o cargo (na prática):**
 
-- Os dois cargos **entram nas mesmas telas** de trabalho (fila, funil, orçamentos, mensagens, relatórios).
-- A diferença de permissão “quem pode apagar / mudar regra da loja” ainda é tratada com a **equipe que administra o sistema**, não com botões separados neste guia.
-- Se precisar de acesso ou troca de senha, fale com quem cuida do DeCasa OS na empresa.
+- Os dois cargos usam as mesmas telas de trabalho (fila, funil, orçamentos, mensagens, relatórios).
+- Qualquer usuário logado pode **editar nome e telefone** do cliente nos Detalhes.
+- Só o **Administrador** vê a seção **Usuários e senhas** e pode redefinir senha de qualquer pessoa.
+- Se você é **Vendedor** e esqueceu a senha, peça ao administrador.
 
 **Sobre o “fuso horário” na tela de configurações:**  
 Os prazos da **Fila do dia** usam o **horário de Brasília**. O que aparece como “hoje” e “atrasado” segue esse horário.
+
+### Redefinir senha (Administrador)
+
+1. Entre com uma conta **Administrador**.
+2. Abra **Configurações**.
+3. Na seção **Usuários e senhas**, escolha a pessoa.
+4. Digite a **nova senha** (mínimo 8 caracteres) e clique em **Redefinir senha**.
+5. Avise a pessoa da nova senha (por um canal seguro da loja).
 
 ### Sair com segurança
 
@@ -99,14 +107,14 @@ Sempre saia se for se afastar do computador.
 
 É a lista de **retornos e acompanhamentos** do dia: quem precisa de um “oi”, uma ligação, um lembrete de orçamento, um “fechamos?”.
 
-Não pense em “follow-up” — pense: **quem eu não posso deixar esfriar hoje**.
+Pense: **quem eu não posso deixar esfriar hoje**.
 
 ### De onde vêm essas tarefas?
 
 O sistema monta a fila para **negociações ainda abertas** (que não estão em Ganho nem Perdido).  
 Se uma negociação está ativa e ainda não tem um retorno pendente, o DeCasa OS **cria sozinho** um item na fila.
 
-> **Hoje você ainda não agenda pelo sistema** um “ligar amanhã às 10h”. A fila cuida do que está em aberto para hoje / atrasado. O envio da mensagem em si continua pelo **WhatsApp do celular**.
+> O envio da mensagem em si continua pelo **WhatsApp do celular**.
 
 ### As abas
 
@@ -127,8 +135,6 @@ Em geral:
 - Texto do acompanhamento  
 - Data de vencimento (e aviso se está **Atrasado**)
 
-A ação esperada depende do contexto (ligar, mandar WhatsApp, cobrar retorno). O cartão **não substitui** o julgamento da vendedora — ele só organiza quem está pendente.
-
 ### Ordem da lista
 
 Itens **atrasados** tendem a aparecer com mais urgência (destaque visual). Dentro da fila, o sistema prioriza quem está parado há mais tempo e/ou com maior valor estimado.
@@ -139,21 +145,27 @@ Itens **atrasados** tendem a aparecer com mais urgência (destaque visual). Dent
 2. Clique em **Concluir**.
 3. O cartão some da lista.
 
-**Concluir por engano:** hoje **não há botão “desfazer”**. Se precisar de novo acompanhamento, a negociação continua no funil; na próxima atualização da fila o sistema pode gerar outra pendência para deals ainda abertos. Em dúvida, avise o admin.
+**Concluir por engano:** hoje **não há botão “desfazer”**. Se precisar de novo acompanhamento, a negociação continua no funil. Ao **atualizar a página** da Fila do dia (ou no dia seguinte), o sistema pode gerar outra pendência para **negociações** ainda abertas. Em dúvida, avise o admin.
 
-**“Adiar para amanhã”:** não há botão de remarcar na tela. O caminho prático é: concluir o de hoje depois de tratar (ou anotar fora) e manter a fase correta no funil.
+### Remarcar o retorno
+
+Em cada cartão você pode:
+
+1. **Para amanhã** — um clique; a data vai para o **dia seguinte no calendário** (dia corrido, horário de Brasília).  
+2. **Outra data** — escolha no calendário e clique em **Ok**.
+
+Se a nova data for **depois de hoje**, o item **sai da fila do dia** (volta a aparecer quando chegar a data).  
+Se remarcar para **hoje**, o cartão permanece na fila com a data atualizada.
 
 ---
 
 ## 4. Cadastrar um novo cliente
 
-**Onde:** botão **+ Novo Lead** no topo.
-
-> Na tela está escrito **Lead**. Significa a mesma coisa: **contato novo para vender**.
+**Onde:** botão **+ Novo Cliente** no topo.
 
 ### Passo a passo
 
-1. Clique em **+ Novo Lead**.
+1. Clique em **+ Novo Cliente**.
 2. Preencha:
    - **Nome** (obrigatório) — ex.: `Maria Souza`
    - **Telefone** (obrigatório) — com DDD, ex.: `(11) 98765-4321`  
@@ -162,7 +174,7 @@ Itens **atrasados** tendem a aparecer com mais urgência (destaque visual). Dent
    - **Canal** — de onde veio o contato:
      - WhatsApp, Instagram, Google, Indicação ou Outro  
      - Se veio por indicação **e** falou no WhatsApp, escolha o que fizer mais sentido para a loja (em geral: **Indicação** se a origem for indicação; **WhatsApp** se a porta de entrada foi a conversa).
-3. Clique em **Cadastrar lead**.
+3. Clique em **Cadastrar cliente**.
 4. Se der certo, abre a tela de **detalhes** da nova negociação (fase **Novo**).
 
 ### Cliente que já existe
@@ -171,21 +183,20 @@ O cadastro **não avisa na tela** se o telefone já está no sistema.
 Na prática:
 
 - Pode nascer **outra** negociação / outro cadastro parecido.
-- Antes de cadastrar de novo, procure no **Funil** ou em **Mensagens** se a pessoa já aparece.
+- Antes de cadastrar de novo, use a **busca no Funil** (nome ou telefone) ou olhe **Mensagens**.
 - Se duplicar, avise quem administra o sistema para organizar.
 
 ### Errar nome ou telefone depois de salvar
 
-**Hoje não há tela de “editar cliente”** no DeCasa OS.  
-Se errou:
+1. Abra a negociação em **Detalhes**.
+2. Na seção **Cliente**, clique em **Editar**.
+3. Corrija **nome** e/ou **telefone** e clique em **Salvar**.
 
-1. Anote o certo.
-2. Peça ao admin para corrigir no sistema, **ou**
-3. Siga a negociação com cuidado e use o telefone certo no WhatsApp do celular.
+Qualquer usuário logado (vendedor ou administrador) pode fazer isso.
 
 ### Trocar responsável / apagar cliente
 
-Também **não há** botão na tela para trocar responsável ou apagar/arquivar. Isso é com a equipe técnica/admin.
+**Não há** botão na tela para trocar responsável ou apagar/arquivar. Isso é com a equipe técnica/admin.
 
 ---
 
@@ -205,6 +216,15 @@ Também **não há** botão na tela para trocar responsável ou apagar/arquivar.
 | **Ganho** | Fechou |
 | **Perdido** | Não fechou / desistiu |
 
+### Buscar um cliente
+
+No topo do funil há o campo **Buscar por nome ou telefone...**
+
+- Digite parte do **nome**, ou  
+- Digite parte do **número** (com ou sem pontuação).
+
+Os cartões filtram na hora. Se não achar nada, a mensagem indica que não há negociação correspondente.
+
 ### Como mover de fase
 
 Use **somente as setas** do cartão:
@@ -214,7 +234,7 @@ Use **somente as setas** do cartão:
 
 **Não dá para arrastar** o cartão com o mouse. Se tentar arrastar e nada acontecer, o sistema não quebrou — use as setas.
 
-Enquanto salva, aparece **Salvando…**.  
+Enquanto salva, aparece **Salvando...**.  
 Se der erro, o cartão **volta sozinho** para a fase anterior — a negociação **não some**. Clique de novo nas setas.
 
 Você **pode** avançar até **Ganho** ou **Perdido** passando pelas fases (incluindo pular com vários cliques). Ao marcar **Perdido**, **não pede motivo** na tela.
@@ -228,16 +248,9 @@ No cartão:
 - Clique no **nome do cliente**, ou  
 - Clique em **Detalhes**
 
-Lá você vê dados do cliente, fase, valor estimado, conversas e atalho para orçamentos.
+Lá você vê dados do cliente, fase, valor estimado, conversas e atalho para orçamentos. Também pode **Editar** nome e telefone.
 
-### Achar um cliente no meio de muitos cartões
-
-Hoje **não há busca** por nome/telefone no funil, nem filtro “só os meus”.  
-Caminhos práticos:
-
-- Role as colunas com calma.  
-- Use **Mensagens** e abra **Ver negociação**.  
-- Use a **Fila do dia** se a pessoa estiver pendente.
+**Título e valor estimado:** o cartão pode mostrar um título da negociação e um valor estimado. Se na tela **não houver** campo para você alterar isso, anote o certo e peça ao admin para corrigir — ou use a versão de orçamento mais recente como referência de valor na conversa.
 
 ### Dois vendedores no mesmo cliente
 
@@ -298,10 +311,10 @@ Esta tela é principalmente um **histórico para ler** conversas ligadas às neg
 | Você pode | Você não faz nesta tela |
 |-----------|-------------------------|
 | Ver mensagens que entraram no sistema | Responder / enviar WhatsApp pelo DeCasa OS |
-| Ver se foi Entrada (cliente) ou Saída | Configurar QR Code do WhatsApp |
+| Ver se foi Entrada (cliente) ou Saída | Configurar o WhatsApp da loja |
 | Ver etiquetas automáticas da IA | Garantir que 100% do WhatsApp Business apareça sozinho |
 
-**Como a conversa “entra”:** quando a integração do WhatsApp estiver ligada pela equipe técnica, as mensagens recebidas passam a aparecer aqui e nos **Detalhes** da negociação. A configuração (Meta / webhook) **não é feita pela vendedora** nesta tela.
+**Como a conversa “entra”:** quando a ligação com o WhatsApp estiver ligada pela equipe técnica, as mensagens recebidas passam a aparecer aqui e nos **Detalhes** da negociação. Essa configuração técnica **não é feita pela vendedora** nesta tela — é com quem administra o DeCasa OS.
 
 **Como você responde no dia a dia:** pelo **WhatsApp do celular** (ou do computador da loja), como sempre. Depois, no DeCasa OS, você atualiza a **fase** e a **fila**.
 
@@ -357,16 +370,25 @@ Sim, pelo navegador. Funil e listas longas ficam melhores no computador.
 Podem ver a mesma negociação. Combinem quem fala com o cliente para não duplicar atendimento.
 
 **Cliente fechou fora do sistema (telefone / na loja).**  
-Abra o funil → avance com as setas até **Ganho**. Se não houver orçamento no sistema, registre o combinado na conversa interna da equipe e, se fizer sentido, crie uma versão de orçamento para histórico.
+Abra o funil → avance com as setas até **Ganho**. Se não houver orçamento no sistema, avise o time pelo canal que a loja já usa (grupo de WhatsApp, conversa com o gestor etc. — **fora** do DeCasa OS) e, se fizer sentido, crie uma versão de orçamento no sistema só para histórico.
 
 **Apaguei / concluí errado — e agora?**  
 Concluir na fila **não desfaz**. Negociação Ganho/Perdido **não some**. Se precisar reabrir fluxo, fale com o admin ou mantenha a fase correta e continue o atendimento.
 
 **Posso buscar cliente por telefone?**  
-Não há busca dedicada ainda. Use Funil (rolagem), Mensagens ou Fila do dia.
+Sim. No **Funil**, use o campo de busca (nome ou telefone).
+
+**Como remarco um retorno?**  
+Na **Fila do dia**: botão **Para amanhã** ou escolha outra data e **Ok**.
+
+**Como corrijo nome ou telefone?**  
+Em **Detalhes** da negociação → **Editar** na seção Cliente → **Salvar**.
 
 **O DeCasa OS manda WhatsApp sozinho?**  
 Não. Você lê o histórico no sistema e **responde pelo WhatsApp** da loja.
+
+**Esqueci a senha.**  
+Peça ao **administrador** para redefinir em **Configurações → Usuários e senhas**.
 
 ---
 
@@ -374,14 +396,15 @@ Não. Você lê o histórico no sistema e **responde pelo WhatsApp** da loja.
 
 | O que aconteceu | O que tentar | Quando chamar o admin |
 |-----------------|--------------|------------------------|
-| Esqueci a senha | Não há “esqueci minha senha” na tela de login | Peça reset de senha a quem administra o DeCasa OS |
+| Esqueci a senha | Peça ao admin (Configurações → Usuários e senhas) | Sempre — só admin redefine |
 | E-mail/senha inválidos | Conferir e-mail e Caps Lock | Se a conta existir e ainda falhar |
 | Tela em branco / não carrega | Atualizar a página; testar internet; **Tentar de novo** | Se continuar em várias telas |
 | Cartão do funil “volta” sozinho | É o erro ao salvar — tente a seta de novo | Se repetir sempre no mesmo cartão |
 | Travou em “Salvando…” | Espere alguns segundos; atualize a página; confira se a fase mudou | Se nunca terminar |
 | Orçamento não salvou | Conferir se tem item, quantidade > 0 e descrição | Se a mensagem de erro continuar |
 | Mensagem do WhatsApp não aparece | Ver checklist da seção 7 | Integração / configuração |
-| Cadastrei cliente duplicado | Não use o segundo; anote os dois | Pedir unificação / correção |
+| Cadastrei cliente duplicado | Não use o segundo; anote os dois; busque no funil | Pedir unificação / correção |
+| Remarcar não funcionou | Tente de novo; confira a data escolhida | Se repetir no mesmo cartão |
 | Internet caiu | WhatsApp no celular continua; anote o que fez | Ao voltar a internet, atualize fases/fila no DeCasa |
 
 ---

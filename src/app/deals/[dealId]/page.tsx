@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
@@ -142,6 +142,12 @@ export default function DealDetailsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
 
+  const [editingClient, setEditingClient] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [clientSaveError, setClientSaveError] = useState<string | null>(null);
+  const [savingClient, setSavingClient] = useState(false);
+
   const loadDeal = useCallback(async () => {
     if (!dealId) {
       setNotFound(true);
@@ -188,6 +194,79 @@ export default function DealDetailsPage() {
     void loadDeal();
   }, [loadDeal]);
 
+  function startEditClient() {
+    if (!deal?.lead) return;
+    setEditName(deal.lead.name ?? "");
+    setEditPhone(deal.lead.phone ?? "");
+    setClientSaveError(null);
+    setEditingClient(true);
+  }
+
+  function cancelEditClient() {
+    setEditingClient(false);
+    setClientSaveError(null);
+  }
+
+  async function handleSaveClient(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!deal?.lead?.id) return;
+
+    const name = editName.trim();
+    const phoneDigits = editPhone.replace(/\D/g, "");
+
+    if (!name) {
+      setClientSaveError("Informe o nome do cliente.");
+      return;
+    }
+    if (phoneDigits.length < 8) {
+      setClientSaveError("Telefone deve ter pelo menos 8 dígitos.");
+      return;
+    }
+
+    setSavingClient(true);
+    setClientSaveError(null);
+
+    try {
+      const response = await fetch(`/api/leads/${deal.lead.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone: editPhone }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(
+          body?.error || "Não foi possível salvar os dados do cliente."
+        );
+      }
+
+      const updated = (await response.json()) as DealDetails["lead"];
+      setDeal((prev) =>
+        prev
+          ? {
+              ...prev,
+              lead: {
+                ...prev.lead,
+                name: updated.name,
+                phone: updated.phone,
+              },
+            }
+          : prev
+      );
+      setEditingClient(false);
+    } catch (err) {
+      setClientSaveError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao salvar o cliente."
+      );
+    } finally {
+      setSavingClient(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -202,7 +281,7 @@ export default function DealDetailsPage() {
             Detalhes da negociação
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Lead, estágio e histórico de conversas com intenções da IA.
+            Cliente, estágio e histórico de conversas com intenções da IA.
           </p>
         </div>
 
@@ -250,23 +329,97 @@ export default function DealDetailsPage() {
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  Lead
-                </h2>
-                <p className="mt-2 text-lg font-semibold text-slate-900">
-                  {deal.lead?.name ?? "Lead sem nome"}
-                </p>
-                <p className="mt-1 font-mono text-sm text-slate-700">
-                  {formatPhone(deal.lead?.phone ?? "-")}
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  Canal:{" "}
-                  {CHANNEL_LABELS[deal.lead?.channel] ??
-                    deal.lead?.channel ??
-                    "-"}
-                </p>
-                {deal.lead?.email && (
-                  <p className="mt-1 text-sm text-slate-600">{deal.lead.email}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Cliente
+                  </h2>
+                  {!editingClient && (
+                    <button
+                      type="button"
+                      onClick={startEditClient}
+                      className="text-sm font-medium text-slate-700 underline-offset-2 hover:underline"
+                    >
+                      Editar
+                    </button>
+                  )}
+                </div>
+
+                {editingClient ? (
+                  <form onSubmit={handleSaveClient} className="mt-3 space-y-3">
+                    <div>
+                      <label
+                        htmlFor="client-name"
+                        className="block text-xs font-medium text-slate-600"
+                      >
+                        Nome
+                      </label>
+                      <input
+                        id="client-name"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="client-phone"
+                        className="block text-xs font-medium text-slate-600"
+                      >
+                        Telefone
+                      </label>
+                      <input
+                        id="client-phone"
+                        value={editPhone}
+                        onChange={(e) => setEditPhone(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                        placeholder="(11) 98765-4321"
+                        required
+                      />
+                    </div>
+                    {clientSaveError && (
+                      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {clientSaveError}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        disabled={savingClient}
+                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                      >
+                        {savingClient ? "Salvando..." : "Salvar"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingClient}
+                        onClick={cancelEditClient}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <p className="mt-2 text-lg font-semibold text-slate-900">
+                      {deal.lead?.name ?? "Cliente sem nome"}
+                    </p>
+                    <p className="mt-1 font-mono text-sm text-slate-700">
+                      {formatPhone(deal.lead?.phone ?? "-")}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Canal:{" "}
+                      {CHANNEL_LABELS[deal.lead?.channel] ??
+                        deal.lead?.channel ??
+                        "-"}
+                    </p>
+                    {deal.lead?.email && (
+                      <p className="mt-1 text-sm text-slate-600">
+                        {deal.lead.email}
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
 
