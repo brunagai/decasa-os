@@ -18,14 +18,30 @@ const userSafeSelect = {
 } as const;
 
 const dealListInclude = {
-  lead: true,
+  lead: {
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      instagram: true,
+    },
+  },
   user: {
     select: userSafeSelect,
   },
 } as const;
 
 const dealDetailInclude = {
-  lead: true,
+  lead: {
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      instagram: true,
+    },
+  },
   user: {
     select: userSafeSelect,
   },
