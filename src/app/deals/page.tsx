@@ -310,7 +310,7 @@ export default function DealsPage() {
                               {deal.title}
                             </p>
 
-                            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+                            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <Link
                                 href={`/deals/${deal.id}`}
                                 className="text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
@@ -323,6 +323,16 @@ export default function DealsPage() {
                               >
                                 Orçamentos
                               </Link>
+                              {deal.lead?.phone && (
+                                <a
+                                  href={`https://wa.me/${deal.lead.phone.replace(/\D/g, "")}?text=Olá%20${encodeURIComponent(deal.lead.name)},%20passando%20para%20falar%20sobre%20o%20seu%20atendimento.`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs font-medium text-green-600 underline-offset-2 hover:underline"
+                                >
+                                  WhatsApp
+                                </a>
+                              )}
                             </div>
 
                             <div className="mt-3 flex items-center justify-between gap-2">
