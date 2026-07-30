@@ -69,6 +69,7 @@ model Lead {
   name      String
   phone     String
   email     String?
+  instagram String?
   channel   LeadChannel
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
