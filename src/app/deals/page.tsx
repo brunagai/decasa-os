@@ -335,6 +335,8 @@ export default function DealsPage() {
                               )}
                             </div>
 
+                            
+
                             <div className="mt-3 flex items-center justify-between gap-2">
                               <button
                                 type="button"

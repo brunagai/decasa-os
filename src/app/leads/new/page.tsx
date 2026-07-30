@@ -29,6 +29,7 @@ const createLeadFormSchema = z.object({
     .email("Informe um e-mail válido.")
     .optional()
     .or(z.literal("")),
+  instagram: z.string().trim().optional().or(z.literal("")),
   channel: z.enum([
     "WHATSAPP",
     "INSTAGRAM",
