@@ -110,3 +110,23 @@ export async function updateDealStage(dealId: string, stage: DealStage) {
     include: dealListInclude,
   });
 }
+
+export async function deleteDeal(dealId: string) {
+  const id = dealId.trim();
+  if (!id) {
+    throw new DealNotFoundError(dealId);
+  }
+
+  const existing = await db.deal.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new DealNotFoundError(id);
+  }
+
+  return db.deal.delete({
+    where: { id },
+  });
+}
