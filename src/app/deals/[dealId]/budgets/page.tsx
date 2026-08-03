@@ -25,10 +25,17 @@ type Budget = {
 
 type FormItem = {
   key: string;
-  catalogIndex: string;
+  catalogId: string;
+  catalogQuery: string;
   description: string;
   quantity: string;
   unitPrice: string;
+};
+
+type CatalogItem = {
+  id: string;
+  description: string;
+  unitPrice: number;
 };
 
 const STATUS_LABELS: Record<BudgetStatus, string> = {
@@ -37,46 +44,6 @@ const STATUS_LABELS: Record<BudgetStatus, string> = {
   APPROVED: "Aprovado",
   REJECTED: "Rejeitado",
 };
-
-/** Catálogo de itens comuns de esquadrias com valores de referência de mercado (BRL). */
-const BUDGET_CATALOG: Array<{ description: string; unitPrice: number }> = [
-  { description: "Janela de correr 2 folhas (1,20x1,20m)", unitPrice: 980 },
-  { description: "Janela de correr 2 folhas (1,50x1,20m)", unitPrice: 1180 },
-  { description: "Janela de correr 4 folhas (2,00x1,20m)", unitPrice: 1850 },
-  { description: "Janela maxim-ar (0,60x0,60m)", unitPrice: 420 },
-  { description: "Janela maxim-ar (0,80x0,80m)", unitPrice: 560 },
-  { description: "Janela basculante (0,80x0,50m)", unitPrice: 480 },
-  { description: "Janela projetante (1,00x1,00m)", unitPrice: 720 },
-  { description: "Janela fixa com vidro (1,00x1,00m)", unitPrice: 580 },
-  { description: "Veneziana de alumínio (1,20x1,20m)", unitPrice: 890 },
-  { description: "Veneziana de alumínio (1,50x1,20m)", unitPrice: 1050 },
-  { description: "Porta de abrir alumínio (0,80x2,10m)", unitPrice: 1650 },
-  { description: "Porta de abrir alumínio (0,90x2,10m)", unitPrice: 1850 },
-  { description: "Porta de giro com vidro (0,90x2,10m)", unitPrice: 2100 },
-  { description: "Porta de correr 2 folhas (1,50x2,10m)", unitPrice: 2400 },
-  { description: "Porta de correr 4 folhas (2,40x2,10m)", unitPrice: 3800 },
-  { description: "Porta pivotante de alumínio (1,00x2,20m)", unitPrice: 3200 },
-  { description: "Porta balcão 2 folhas (1,80x2,10m)", unitPrice: 2900 },
-  { description: "Porta balcão 4 folhas (2,80x2,10m)", unitPrice: 4200 },
-  { description: "Porta social com bandeira (0,90x2,40m)", unitPrice: 2450 },
-  { description: "Porta de enrolar alumínio (2,50x2,50m)", unitPrice: 4500 },
-  { description: "Porta de enrolar alumínio (3,00x3,00m)", unitPrice: 5800 },
-  { description: "Box de banheiro 2 folhas (1,20x1,90m)", unitPrice: 980 },
-  { description: "Box de banheiro de canto (0,90x0,90x1,90m)", unitPrice: 1250 },
-  { description: "Persiana de alumínio (1,20x1,50m)", unitPrice: 650 },
-  { description: "Guarda-corpo de alumínio (por metro linear)", unitPrice: 350 },
-  { description: "Peitoril de alumínio (por metro linear)", unitPrice: 85 },
-  { description: "Pingadeira de alumínio (por metro linear)", unitPrice: 55 },
-  { description: "Tela mosquiteira (por m²)", unitPrice: 95 },
-  { description: "Vidro temperado 8mm (por m²)", unitPrice: 280 },
-  { description: "Vidro laminado 8mm (por m²)", unitPrice: 360 },
-  { description: "Fechadura multiponto para porta de alumínio", unitPrice: 320 },
-  { description: "Maçaneta para porta de alumínio", unitPrice: 95 },
-  { description: "Dobradiça para porta de alumínio (par)", unitPrice: 65 },
-  { description: "Trilho inferior para porta de correr (por metro)", unitPrice: 75 },
-  { description: "Kit roldanas para porta de correr", unitPrice: 140 },
-];
-
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -122,7 +89,8 @@ function parseBudgetItems(raw: unknown): BudgetItem[] {
 function createEmptyItem(): FormItem {
   return {
     key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    catalogIndex: "",
+    catalogId: "",
+    catalogQuery: "",
     description: "",
     quantity: "1",
     unitPrice: "0",
@@ -134,12 +102,14 @@ export default function DealBudgetsPage() {
   const dealId = typeof params.dealId === "string" ? params.dealId : "";
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formItems, setFormItems] = useState<FormItem[]>([createEmptyItem()]);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [openCatalogKey, setOpenCatalogKey] = useState<string | null>(null);
 
   const loadBudgets = useCallback(async () => {
     if (!dealId) {
@@ -177,9 +147,32 @@ export default function DealBudgetsPage() {
     }
   }, [dealId]);
 
+  const loadCatalog = useCallback(async () => {
+    try {
+      const response = await fetch("/api/budget-catalog");
+      if (!response.ok) return;
+      const data: unknown = await response.json();
+      if (Array.isArray(data)) {
+        setCatalog(data as CatalogItem[]);
+      }
+    } catch {
+      // Catálogo é auxiliar; orçamento ainda pode ser preenchido manualmente.
+    }
+  }, []);
+
   useEffect(() => {
     void loadBudgets();
   }, [loadBudgets]);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    if (formOpen) {
+      void loadCatalog();
+    }
+  }, [formOpen, loadCatalog]);
 
   const computedTotal = useMemo(() => {
     return formItems.reduce((sum, item) => {
@@ -199,38 +192,40 @@ export default function DealBudgetsPage() {
       prev.map((item) => {
         if (item.key !== key) return item;
         if (field === "description") {
-          return { ...item, description: value, catalogIndex: "" };
+          return { ...item, description: value, catalogId: "" };
+        }
+        if (field === "catalogQuery") {
+          return { ...item, catalogQuery: value, catalogId: "" };
         }
         return { ...item, [field]: value };
       })
     );
   }
 
-  function applyCatalogItem(key: string, catalogIndex: string) {
-    if (catalogIndex === "") {
-      setFormItems((prev) =>
-        prev.map((item) =>
-          item.key === key ? { ...item, catalogIndex: "" } : item
-        )
-      );
-      return;
-    }
-    const catalogItem = BUDGET_CATALOG[Number(catalogIndex)];
-    if (!catalogItem) return;
+  function applyCatalogItem(key: string, catalogItem: CatalogItem) {
     setFormItems((prev) =>
       prev.map((item) =>
         item.key === key
           ? {
               ...item,
-              catalogIndex,
+              catalogId: catalogItem.id,
+              catalogQuery: catalogItem.description,
               description: catalogItem.description,
               unitPrice: catalogItem.unitPrice.toFixed(2),
             }
           : item
       )
     );
+    setOpenCatalogKey(null);
   }
 
+  function filteredCatalog(query: string) {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return catalog;
+    return catalog.filter((item) =>
+      item.description.toLowerCase().includes(normalized)
+    );
+  }
   function removeFormItem(key: string) {
     setFormItems((prev) => {
       if (prev.length <= 1) return prev;
@@ -348,24 +343,61 @@ export default function DealBudgetsPage() {
               >
                 <div>
                   <label className="block text-xs font-medium text-slate-600">
-                    Item da lista (opcional)
+                    Buscar na lista (opcional)
                   </label>
-                  <select
-                    value={item.catalogIndex}
-                    onChange={(e) => applyCatalogItem(item.key, e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
-                  >
-                    <option value="">Escolher item pré-descrito…</option>
-                    {BUDGET_CATALOG.map((catalogItem, catalogIndex) => (
-                      <option
-                        key={catalogItem.description}
-                        value={String(catalogIndex)}
-                      >
-                        {catalogItem.description} —{" "}
-                        {formatMoney(catalogItem.unitPrice)}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative mt-1">
+                    <input
+                      value={item.catalogQuery}
+                      onChange={(e) => {
+                        updateFormItem(
+                          item.key,
+                          "catalogQuery",
+                          e.target.value
+                        );
+                        setOpenCatalogKey(item.key);
+                      }}
+                      onFocus={() => setOpenCatalogKey(item.key)}
+                      onBlur={() => {
+                        window.setTimeout(() => {
+                          setOpenCatalogKey((current) =>
+                            current === item.key ? null : current
+                          );
+                        }, 150);
+                      }}
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                      placeholder="Digite para filtrar, ex.: porta, janela…"
+                      autoComplete="off"
+                    />
+                    {openCatalogKey === item.key && (
+                      <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+                        {filteredCatalog(item.catalogQuery).length === 0 ? (
+                          <li className="px-3 py-2 text-sm text-slate-500">
+                            Nenhum item encontrado.
+                          </li>
+                        ) : (
+                          filteredCatalog(item.catalogQuery).map(
+                            (catalogItem) => (
+                              <li key={catalogItem.id}>
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() =>
+                                    applyCatalogItem(item.key, catalogItem)
+                                  }
+                                  className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-100"
+                                >
+                                  <span>{catalogItem.description}</span>
+                                  <span className="shrink-0 text-slate-500">
+                                    {formatMoney(catalogItem.unitPrice)}
+                                  </span>
+                                </button>
+                              </li>
+                            )
+                          )
+                        )}
+                      </ul>
+                    )}
+                  </div>
                   <label className="mt-2 block text-xs font-medium text-slate-600">
                     Descrição {index + 1}
                   </label>

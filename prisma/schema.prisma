@@ -146,3 +146,14 @@ model Activity {
 
   @@index([dueDate])
 }
+
+model BudgetCatalogItem {
+  id          String   @id @default(cuid())
+  description String
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+}

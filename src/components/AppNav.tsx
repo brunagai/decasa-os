@@ -24,6 +24,9 @@ export function AppNav({ userName }: AppNavProps) {
   const isLogin = pathname === "/login" || pathname.startsWith("/login/");
   const isNewLead =
     pathname === "/leads/new" || pathname.startsWith("/leads/new/");
+  const isCatalog =
+    pathname === "/catalogo-orcamento" ||
+    pathname.startsWith("/catalogo-orcamento/");
 
   if (isLogin) {
     return null;
@@ -61,6 +64,16 @@ export function AppNav({ userName }: AppNavProps) {
           }`}
         >
           + Novo Cliente
+        </Link>
+        <Link
+          href="/catalogo-orcamento"
+          className={`rounded-md px-3 py-1.5 font-medium ${
+            isCatalog
+              ? "bg-slate-900 text-white"
+              : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+          }`}
+        >
+          Catálogo
         </Link>
       </nav>
 
@@ -147,6 +160,18 @@ export function AppNav({ userName }: AppNavProps) {
               }`}
             >
               + Novo Cliente
+            </Link>
+
+            <Link
+              href="/catalogo-orcamento"
+              onClick={() => setIsOpen(false)}
+              className={`rounded-md px-3 py-2 text-sm font-medium ${
+                isCatalog
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+              }`}
+            >
+              Catálogo
             </Link>
 
             {userName && (
