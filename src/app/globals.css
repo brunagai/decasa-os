@@ -5,3 +5,226 @@
 body {
   margin: 0;
 }
+
+/* Modo escuro: remapeia as utilitárias de cor usadas no app */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #020617; /* slate-950 */
+  color: #f8fafc; /* slate-50 */
+}
+
+html.dark .bg-white {
+  background-color: #0f172a; /* slate-900 */
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70 {
+  background-color: #020617; /* slate-950 */
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/70 {
+  background-color: #1e293b; /* slate-800 */
+}
+
+html.dark .bg-slate-200 {
+  background-color: #334155; /* slate-700 */
+}
+
+html.dark .bg-slate-800 {
+  background-color: #475569; /* slate-600 — barras/indicadores */
+}
+
+html.dark .bg-slate-900 {
+  background-color: #e2e8f0; /* slate-200 — botões primários */
+}
+
+html.dark .bg-slate-900.text-white,
+html.dark button.bg-slate-900,
+html.dark a.bg-slate-900 {
+  color: #0f172a;
+}
+
+html.dark .bg-slate-900:hover,
+html.dark .hover\:bg-slate-800:hover {
+  background-color: #cbd5e1; /* slate-300 */
+}
+
+html.dark .bg-slate-900:hover.text-white,
+html.dark button.bg-slate-900:hover,
+html.dark a.bg-slate-900:hover {
+  color: #0f172a;
+}
+
+html.dark .text-slate-900,
+html.dark .hover\:text-slate-900:hover {
+  color: #f8fafc;
+}
+
+html.dark .text-slate-800 {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-700 {
+  color: #e2e8f0;
+}
+
+html.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8;
+}
+
+html.dark .text-slate-400 {
+  color: #94a3b8;
+}
+
+html.dark .text-slate-300,
+html.dark .text-slate-200,
+html.dark .text-slate-50 {
+  color: #e2e8f0;
+}
+
+html.dark .border-slate-100,
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b;
+}
+
+html.dark .border-slate-200,
+html.dark .ring-slate-200 {
+  border-color: #334155;
+  --tw-ring-color: #334155;
+}
+
+html.dark .border-slate-300 {
+  border-color: #475569;
+}
+
+html.dark .border-slate-800 {
+  border-color: #64748b;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover {
+  background-color: #1e293b;
+}
+
+html.dark .focus\:ring-slate-400:focus,
+html.dark .ring-slate-400 {
+  --tw-ring-color: #64748b;
+}
+
+html.dark .bg-red-50 {
+  background-color: #450a0a;
+}
+
+html.dark .bg-red-700 {
+  background-color: #fca5a5;
+}
+
+html.dark .bg-red-700.text-white,
+html.dark button.bg-red-700 {
+  color: #450a0a;
+}
+
+html.dark .hover\:bg-red-800:hover {
+  background-color: #fecaca;
+  color: #450a0a;
+}
+
+html.dark .hover\:bg-red-50:hover,
+html.dark .hover\:bg-rose-50:hover {
+  background-color: #3f1d1d;
+}
+
+html.dark .text-red-600,
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-900,
+html.dark .text-rose-700 {
+  color: #fecaca;
+}
+
+html.dark .border-red-200,
+html.dark .border-rose-300 {
+  border-color: #7f1d1d;
+}
+
+html.dark .bg-rose-700 {
+  background-color: #fb7185;
+}
+
+html.dark .bg-amber-50 {
+  background-color: #451a03;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .ring-amber-100,
+html.dark .ring-amber-200 {
+  border-color: #92400e;
+  --tw-ring-color: #92400e;
+}
+
+html.dark .text-amber-100 {
+  color: #fde68a;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: #022c22;
+}
+
+html.dark .bg-emerald-500 {
+  background-color: #34d399;
+}
+
+html.dark .border-emerald-200,
+html.dark .ring-emerald-200 {
+  border-color: #065f46;
+  --tw-ring-color: #065f46;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-green-600 {
+  color: #6ee7b7;
+}
+
+html.dark .bg-sky-50 {
+  background-color: #082f49;
+}
+
+html.dark .ring-sky-200 {
+  --tw-ring-color: #075985;
+}
+
+html.dark .text-sky-800,
+html.dark .text-blue-600 {
+  color: #7dd3fc;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94a3b8;
+}
