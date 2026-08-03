@@ -16,15 +16,14 @@ type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
 };
 
-const updateDealSchema = z
-  .object({
-    estimatedValue: z.union([z.number().nonnegative(), z.null()]).optional(),
-    restore: z.literal(true).optional(),
-  })
-  .refine(
-    (data) => data.restore === true || data.estimatedValue !== undefined,
-    { message: "Provide estimatedValue or restore: true" }
-  );
+const updateDealSchema = z.union([
+  z.object({
+    restore: z.literal(true),
+  }),
+  z.object({
+    estimatedValue: z.union([z.number().nonnegative(), z.null()]),
+  }),
+]);
 
 async function resolveId(params: RouteContext["params"]) {
   const resolved = await Promise.resolve(params);
@@ -86,14 +85,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    if (parsed.data.restore === true) {
+    if ("restore" in parsed.data) {
       const deal = await restoreDeal(dealId);
       return NextResponse.json(deal, { status: 200 });
     }
 
     const deal = await updateDealEstimatedValue(
       dealId,
-      parsed.data.estimatedValue as number | null
+      parsed.data.estimatedValue
     );
     return NextResponse.json(deal, { status: 200 });
   } catch (error) {

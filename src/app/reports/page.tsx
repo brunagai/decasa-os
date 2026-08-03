@@ -130,7 +130,7 @@ export default function ReportsPage() {
 
   const maxStageCount = Math.max(
     metrics?.stages.reduce((max, stage) => Math.max(max, stage.count), 0) ?? 0,
-    metrics?.deleted.count ?? 0
+    metrics?.deleted?.count ?? 0
   );
 
   return (
@@ -347,7 +347,7 @@ export default function ReportsPage() {
                         Nenhum caso deletado.
                       </li>
                     ) : (
-                      metrics.deleted.items.map((item) => (
+                      metrics.deleted?.items?.map((item) => (
                         <li
                           key={item.id}
                           className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800"
