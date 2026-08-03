@@ -298,7 +298,7 @@ export default function DealsPage() {
                           >
                             <Link
                               href={`/deals/${deal.id}`}
-                              className="truncate text-sm font-semibold text-slate-900 hover:underline"
+                              className="truncate text-sm font-semibold text-slate-900 underline underline-offset-2"
                             >
                               {leadName}
                             </Link>
@@ -315,13 +315,13 @@ export default function DealsPage() {
                             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <Link
                                 href={`/deals/${deal.id}`}
-                                className="text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
+                                className="text-xs font-medium text-slate-700 underline underline-offset-2"
                               >
                                 Detalhes
                               </Link>
                               <Link
                                 href={`/deals/${deal.id}/budgets`}
-                                className="text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
+                                className="text-xs font-medium text-slate-700 underline underline-offset-2"
                               >
                                 Orçamentos
                               </Link>
@@ -331,7 +331,7 @@ export default function DealsPage() {
                                   href={`https://wa.me/${deal.lead.phone.replace(/\D/g, "")}?text=Olá%20%2C%20${encodeURIComponent(deal.lead.name)},%20passando%20para%20falar%20sobre%20o%20seu%20atendimento%20no%20DeCasa!`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-xs font-medium text-green-600 underline-offset-2 hover:underline"
+                                  className="text-xs font-medium text-green-600 underline underline-offset-2"
                                 >
                                   WhatsApp
                                 </a>
@@ -341,7 +341,7 @@ export default function DealsPage() {
                                   href={`https://instagram.com/${deal.lead.instagram.replace(/^@/, "")}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-xs font-medium text-pink-600 underline-offset-2 hover:underline"
+                                  className="text-xs font-medium text-pink-600 underline underline-offset-2"
                                 >
                                   Instagram
                                 </a>
@@ -350,7 +350,7 @@ export default function DealsPage() {
                                 {deal.lead?.email && (
                                 <a
                                   href={`mailto:${deal.lead.email}?subject=Atendimento%20DeCasa%20OS&body=Olá%20${encodeURIComponent(deal.lead.name)},%20passando%20para%20falar%20sobre%20o%20seu%20atendimento.`}
-                                  className="text-xs font-medium text-blue-600 underline-offset-2 hover:underline"
+                                  className="text-xs font-medium text-blue-600 underline underline-offset-2"
                                 >
                                   E-mail
                                 </a>

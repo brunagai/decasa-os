@@ -46,6 +46,8 @@ export default function SettingsPage() {
     null
   );
   const [createUserError, setCreateUserError] = useState<string | null>(null);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [deleteUserError, setDeleteUserError] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     if (!isAdmin) return;
@@ -122,6 +124,40 @@ export default function SettingsPage() {
       );
     } finally {
       setCreatingUser(false);
+    }
+  }
+
+  async function handleDeleteUser(userId: string, userName: string) {
+    const confirmed = window.confirm(
+      `Apagar o usuário "${userName}"? Esta ação não pode ser desfeita.`
+    );
+    if (!confirmed) return;
+
+    setDeletingUserId(userId);
+    setDeleteUserError(null);
+    setPasswordMessage(null);
+    setPasswordError(null);
+
+    try {
+      const response = await fetch(`/api/users/${userId}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível apagar o usuário.");
+      }
+      setPasswordMessage("Usuário apagado com sucesso.");
+      await loadUsers();
+    } catch (err) {
+      setDeleteUserError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao apagar o usuário."
+      );
+    } finally {
+      setDeletingUserId(null);
     }
   }
 
@@ -399,6 +435,12 @@ export default function SettingsPage() {
                 </p>
               )}
 
+              {deleteUserError && (
+                <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {deleteUserError}
+                </p>
+              )}
+
               {!usersLoading && !usersError && (
                 <ul className="mt-4 space-y-4">
                   {users.map((user) => (
@@ -413,9 +455,25 @@ export default function SettingsPage() {
                           </p>
                           <p className="text-sm text-slate-600">{user.email}</p>
                         </div>
-                        <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-                          {ROLE_LABELS[user.role] ?? user.role}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
+                            {ROLE_LABELS[user.role] ?? user.role}
+                          </span>
+                          {session?.user?.id !== user.id && (
+                            <button
+                              type="button"
+                              disabled={deletingUserId === user.id}
+                              onClick={() =>
+                                void handleDeleteUser(user.id, user.name)
+                              }
+                              className="rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                            >
+                              {deletingUserId === user.id
+                                ? "Apagando..."
+                                : "Apagar"}
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <form

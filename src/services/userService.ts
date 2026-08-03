@@ -123,6 +123,56 @@ export async function updateUserPassword(userId: string, password: string) {
   });
 }
 
+export class CannotDeleteUserError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CannotDeleteUserError";
+  }
+}
+
+export async function deleteUser(userId: string, actingUserId: string) {
+  const id = userId.trim();
+  if (!id) {
+    throw new UserNotFoundError(userId);
+  }
+
+  if (id === actingUserId.trim()) {
+    throw new CannotDeleteUserError(
+      "Você não pode apagar a própria conta enquanto estiver logado."
+    );
+  }
+
+  const existing = await db.user.findUnique({
+    where: { id },
+    select: { id: true, role: true },
+  });
+
+  if (!existing) {
+    throw new UserNotFoundError(id);
+  }
+
+  if (existing.role === UserRole.ADMIN) {
+    const adminCount = await db.user.count({
+      where: { role: UserRole.ADMIN },
+    });
+    if (adminCount <= 1) {
+      throw new CannotDeleteUserError(
+        "Não é possível apagar o último administrador."
+      );
+    }
+  }
+
+  const dealCount = await db.deal.count({ where: { userId: id } });
+  if (dealCount > 0) {
+    throw new CannotDeleteUserError(
+      "Este usuário ainda tem negociações no funil. Reatribua ou finalize os casos antes de apagar."
+    );
+  }
+
+  await db.user.delete({ where: { id } });
+  return { success: true };
+}
+
 export function isAdminRole(role: string | undefined | null): boolean {
   return role === UserRole.ADMIN;
 }
