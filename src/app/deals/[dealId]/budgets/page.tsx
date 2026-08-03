@@ -25,6 +25,7 @@ type Budget = {
 
 type FormItem = {
   key: string;
+  catalogIndex: string;
   description: string;
   quantity: string;
   unitPrice: string;
@@ -36,6 +37,45 @@ const STATUS_LABELS: Record<BudgetStatus, string> = {
   APPROVED: "Aprovado",
   REJECTED: "Rejeitado",
 };
+
+/** Catálogo de itens comuns de esquadrias com valores de referência de mercado (BRL). */
+const BUDGET_CATALOG: Array<{ description: string; unitPrice: number }> = [
+  { description: "Janela de correr 2 folhas (1,20x1,20m)", unitPrice: 980 },
+  { description: "Janela de correr 2 folhas (1,50x1,20m)", unitPrice: 1180 },
+  { description: "Janela de correr 4 folhas (2,00x1,20m)", unitPrice: 1850 },
+  { description: "Janela maxim-ar (0,60x0,60m)", unitPrice: 420 },
+  { description: "Janela maxim-ar (0,80x0,80m)", unitPrice: 560 },
+  { description: "Janela basculante (0,80x0,50m)", unitPrice: 480 },
+  { description: "Janela projetante (1,00x1,00m)", unitPrice: 720 },
+  { description: "Janela fixa com vidro (1,00x1,00m)", unitPrice: 580 },
+  { description: "Veneziana de alumínio (1,20x1,20m)", unitPrice: 890 },
+  { description: "Veneziana de alumínio (1,50x1,20m)", unitPrice: 1050 },
+  { description: "Porta de abrir alumínio (0,80x2,10m)", unitPrice: 1650 },
+  { description: "Porta de abrir alumínio (0,90x2,10m)", unitPrice: 1850 },
+  { description: "Porta de giro com vidro (0,90x2,10m)", unitPrice: 2100 },
+  { description: "Porta de correr 2 folhas (1,50x2,10m)", unitPrice: 2400 },
+  { description: "Porta de correr 4 folhas (2,40x2,10m)", unitPrice: 3800 },
+  { description: "Porta pivotante de alumínio (1,00x2,20m)", unitPrice: 3200 },
+  { description: "Porta balcão 2 folhas (1,80x2,10m)", unitPrice: 2900 },
+  { description: "Porta balcão 4 folhas (2,80x2,10m)", unitPrice: 4200 },
+  { description: "Porta social com bandeira (0,90x2,40m)", unitPrice: 2450 },
+  { description: "Porta de enrolar alumínio (2,50x2,50m)", unitPrice: 4500 },
+  { description: "Porta de enrolar alumínio (3,00x3,00m)", unitPrice: 5800 },
+  { description: "Box de banheiro 2 folhas (1,20x1,90m)", unitPrice: 980 },
+  { description: "Box de banheiro de canto (0,90x0,90x1,90m)", unitPrice: 1250 },
+  { description: "Persiana de alumínio (1,20x1,50m)", unitPrice: 650 },
+  { description: "Guarda-corpo de alumínio (por metro linear)", unitPrice: 350 },
+  { description: "Peitoril de alumínio (por metro linear)", unitPrice: 85 },
+  { description: "Pingadeira de alumínio (por metro linear)", unitPrice: 55 },
+  { description: "Tela mosquiteira (por m²)", unitPrice: 95 },
+  { description: "Vidro temperado 8mm (por m²)", unitPrice: 280 },
+  { description: "Vidro laminado 8mm (por m²)", unitPrice: 360 },
+  { description: "Fechadura multiponto para porta de alumínio", unitPrice: 320 },
+  { description: "Maçaneta para porta de alumínio", unitPrice: 95 },
+  { description: "Dobradiça para porta de alumínio (par)", unitPrice: 65 },
+  { description: "Trilho inferior para porta de correr (por metro)", unitPrice: 75 },
+  { description: "Kit roldanas para porta de correr", unitPrice: 140 },
+];
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -82,6 +122,7 @@ function parseBudgetItems(raw: unknown): BudgetItem[] {
 function createEmptyItem(): FormItem {
   return {
     key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    catalogIndex: "",
     description: "",
     quantity: "1",
     unitPrice: "0",
@@ -155,7 +196,38 @@ export default function DealBudgetsPage() {
     value: string
   ) {
     setFormItems((prev) =>
-      prev.map((item) => (item.key === key ? { ...item, [field]: value } : item))
+      prev.map((item) => {
+        if (item.key !== key) return item;
+        if (field === "description") {
+          return { ...item, description: value, catalogIndex: "" };
+        }
+        return { ...item, [field]: value };
+      })
+    );
+  }
+
+  function applyCatalogItem(key: string, catalogIndex: string) {
+    if (catalogIndex === "") {
+      setFormItems((prev) =>
+        prev.map((item) =>
+          item.key === key ? { ...item, catalogIndex: "" } : item
+        )
+      );
+      return;
+    }
+    const catalogItem = BUDGET_CATALOG[Number(catalogIndex)];
+    if (!catalogItem) return;
+    setFormItems((prev) =>
+      prev.map((item) =>
+        item.key === key
+          ? {
+              ...item,
+              catalogIndex,
+              description: catalogItem.description,
+              unitPrice: catalogItem.unitPrice.toFixed(2),
+            }
+          : item
+      )
     );
   }
 
@@ -276,6 +348,25 @@ export default function DealBudgetsPage() {
               >
                 <div>
                   <label className="block text-xs font-medium text-slate-600">
+                    Item da lista (opcional)
+                  </label>
+                  <select
+                    value={item.catalogIndex}
+                    onChange={(e) => applyCatalogItem(item.key, e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                  >
+                    <option value="">Escolher item pré-descrito…</option>
+                    {BUDGET_CATALOG.map((catalogItem, catalogIndex) => (
+                      <option
+                        key={catalogItem.description}
+                        value={String(catalogIndex)}
+                      >
+                        {catalogItem.description} —{" "}
+                        {formatMoney(catalogItem.unitPrice)}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="mt-2 block text-xs font-medium text-slate-600">
                     Descrição {index + 1}
                   </label>
                   <input
