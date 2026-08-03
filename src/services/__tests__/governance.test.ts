@@ -19,6 +19,10 @@ const {
   userFindManyMock: vi.fn(),
 }));
 
+vi.mock("@/lib/auth", () => ({
+  auth: vi.fn(),
+}));
+
 vi.mock("@/lib/db", () => ({
   db: {
     deal: {
@@ -171,7 +175,12 @@ describe("Governance — deal service projections", () => {
 
     const include = dealFindManyMock.mock.calls[0][0].include;
     expectSelectOmitsPasswordHash(include.user.select);
-    expect(include.lead).toBe(true);
+    expect(include.lead.select).toMatchObject({
+      id: true,
+      name: true,
+      phone: true,
+    });
+    expect(include.lead.select).not.toHaveProperty("passwordHash");
   });
 
   it("getDealById keeps user safe and does not attach auth secrets", async () => {
@@ -333,18 +342,23 @@ describe("Governance — metrics aggregate contract", () => {
     dealFindManyMock.mockReset();
   });
 
-  it("loads only stage and estimatedValue from deals (no nested PII/auth)", async () => {
+  it("loads stage, estimatedValue and latest budget totals without auth secrets", async () => {
     const { db } = await import("@/lib/db");
     const countMock = db.activity.count as ReturnType<typeof vi.fn>;
     countMock.mockResolvedValue(0);
     dealFindManyMock.mockResolvedValue([
-      { stage: DealStage.NEW, estimatedValue: 1000 },
+      {
+        stage: DealStage.NEW,
+        estimatedValue: null,
+        budgets: [{ totalValue: 1000 }],
+      },
     ]);
 
     const metrics = await getCrmMetrics();
 
     expect(metrics).toMatchObject({
       totalDeals: 1,
+      pipelineValue: 1000,
       followUps: {
         pending: 0,
         overdue: 0,
@@ -357,6 +371,11 @@ describe("Governance — metrics aggregate contract", () => {
       select: {
         stage: true,
         estimatedValue: true,
+        budgets: {
+          orderBy: { version: "desc" },
+          take: 1,
+          select: { totalValue: true },
+        },
       },
     });
   });

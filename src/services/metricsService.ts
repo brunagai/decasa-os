@@ -44,6 +44,21 @@ function toNumber(value: Prisma.Decimal | number | null | undefined): number {
 }
 
 /**
+ * Monetary value for dashboards:
+ * prefer the latest budget total (what the store actually quoted),
+ * otherwise fall back to deal.estimatedValue.
+ */
+function resolveDealValue(deal: {
+  estimatedValue: Prisma.Decimal | number | null;
+  budgets?: Array<{ totalValue: Prisma.Decimal | number | null }>;
+}): number {
+  const latestBudget = deal.budgets?.[0]?.totalValue;
+  const budgetValue = toNumber(latestBudget);
+  if (budgetValue > 0) return budgetValue;
+  return toNumber(deal.estimatedValue);
+}
+
+/**
  * Aggregates CRM metrics for the reports dashboard.
  * Uses America/Sao_Paulo day bounds for follow-up indicators.
  */
@@ -56,6 +71,11 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
         select: {
           stage: true,
           estimatedValue: true,
+          budgets: {
+            orderBy: { version: "desc" },
+            take: 1,
+            select: { totalValue: true },
+          },
         },
       }),
       db.activity.count({
@@ -96,7 +116,7 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
     const bucket = byStage.get(deal.stage);
     if (!bucket) continue;
 
-    const value = toNumber(deal.estimatedValue);
+    const value = resolveDealValue(deal);
     bucket.count += 1;
     bucket.totalValue += value;
 

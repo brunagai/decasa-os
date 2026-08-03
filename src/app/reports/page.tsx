@@ -137,10 +137,10 @@ export default function ReportsPage() {
                 Ganhos
               </p>
               <p className="mt-3 text-2xl font-semibold text-emerald-700">
-                {metrics.won.count}
+                {formatMoney(metrics.won.totalValue)}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                {formatMoney(metrics.won.totalValue)}
+                {metrics.won.count} negócio(s) fechado(s)
               </p>
             </article>
 
@@ -149,10 +149,10 @@ export default function ReportsPage() {
                 Perdidos
               </p>
               <p className="mt-3 text-2xl font-semibold text-rose-700">
-                {metrics.lost.count}
+                {formatMoney(metrics.lost.totalValue)}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                {formatMoney(metrics.lost.totalValue)}
+                {metrics.lost.count} negócio(s) perdido(s)
               </p>
             </article>
 

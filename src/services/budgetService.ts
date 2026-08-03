@@ -91,7 +91,7 @@ async function createBudgetVersion(
 
   const version = (latest?.version ?? 0) + 1;
 
-  return tx.budget.create({
+  const budget = await tx.budget.create({
     data: {
       dealId: input.dealId,
       version,
@@ -99,6 +99,14 @@ async function createBudgetVersion(
       items: input.items,
     },
   });
+
+  // Keep deal.estimatedValue aligned with the latest quote for funnel/reports.
+  await tx.deal.update({
+    where: { id: input.dealId },
+    data: { estimatedValue: new Prisma.Decimal(input.totalValue) },
+  });
+
+  return budget;
 }
 
 /**
