@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
 import { z } from "zod";
+import { auth } from "@/lib/auth";
 import {
   BudgetCatalogNotFoundError,
   deleteBudgetCatalogItem,
@@ -23,7 +25,21 @@ async function resolveId(params: RouteContext["params"]) {
   return resolved.id;
 }
 
+async function requireAdmin() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.user.role !== UserRole.ADMIN) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  return null;
+}
+
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const id = (await resolveId(context.params)).trim();
   if (!id) {
     return NextResponse.json({ error: "id is required" }, { status: 400 });
@@ -66,6 +82,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const id = (await resolveId(context.params)).trim();
   if (!id) {
     return NextResponse.json({ error: "id is required" }, { status: 400 });

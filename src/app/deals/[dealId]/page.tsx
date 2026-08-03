@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
 type LeadChannel =
@@ -137,6 +138,8 @@ function formatExtractedData(data: unknown): string | null {
 export default function DealDetailsPage() {
   const params = useParams<{ dealId: string }>();
   const router = useRouter();
+  const { data: session } = useSession();
+  const isAdmin = session?.user?.role === "ADMIN";
   const dealId = typeof params.dealId === "string" ? params.dealId : "";
 
   const [deal, setDeal] = useState<DealDetails | null>(null);
@@ -510,14 +513,16 @@ export default function DealDetailsPage() {
                       >
                         Editar
                       </button>
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => void handleDeleteCase()}
-                        className="text-sm font-medium text-rose-700 underline-offset-2 hover:underline disabled:opacity-60"
-                      >
-                        {deleting ? "Excluindo..." : "Excluir"}
-                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => void handleDeleteCase()}
+                          className="text-sm font-medium text-rose-700 underline-offset-2 hover:underline disabled:opacity-60"
+                        >
+                          {deleting ? "Excluindo..." : "Excluir"}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -576,7 +581,7 @@ export default function DealDetailsPage() {
                       >
                         Cancelar
                       </button>
-                      {!deal.deletedAt && (
+                      {isAdmin && !deal.deletedAt && (
                         <button
                           type="button"
                           disabled={savingClient || deleting}

@@ -3,14 +3,14 @@ import { UserRole } from "@prisma/client";
 import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
 
-const { authMock, findManyMock, findUniqueMock, updateMock } = vi.hoisted(
-  () => ({
+const { authMock, findManyMock, findUniqueMock, updateMock, createMock } =
+  vi.hoisted(() => ({
     authMock: vi.fn(),
     findManyMock: vi.fn(),
     findUniqueMock: vi.fn(),
     updateMock: vi.fn(),
-  })
-);
+    createMock: vi.fn(),
+  }));
 
 vi.mock("@/lib/auth", () => ({
   auth: authMock,
@@ -22,11 +22,12 @@ vi.mock("@/lib/db", () => ({
       findMany: findManyMock,
       findUnique: findUniqueMock,
       update: updateMock,
+      create: createMock,
     },
   },
 }));
 
-import { GET as listUsersRoute } from "@/app/api/users/route";
+import { GET as listUsersRoute, POST as createUserRoute } from "@/app/api/users/route";
 import { PATCH as resetPasswordRoute } from "@/app/api/users/[id]/password/route";
 import {
   InvalidPasswordError,
@@ -115,6 +116,67 @@ describe("API /api/users — list users (admin only)", () => {
     expect(body[0]).not.toHaveProperty("passwordHash");
     expect(body[0]).not.toHaveProperty("password");
     expect(findManyMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("API /api/users — create user (admin only)", () => {
+  beforeEach(() => {
+    authMock.mockReset();
+    findUniqueMock.mockReset();
+    createMock.mockReset();
+  });
+
+  function postRequest(body: unknown) {
+    return new NextRequest("http://localhost/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  const validBody = {
+    name: "Bruno Vendedor",
+    email: "bruno@decasa.com",
+    password: "senha-forte",
+    role: "SELLER",
+  };
+
+  it("returns 403 when SELLER tries to create a user", async () => {
+    authMock.mockResolvedValue(sessionFor(UserRole.SELLER));
+
+    const response = await createUserRoute(postRequest(validBody));
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body).toEqual({ error: "Forbidden" });
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("allows ADMIN to create a seller without exposing password hash", async () => {
+    authMock.mockResolvedValue(sessionFor(UserRole.ADMIN, "admin-1"));
+    findUniqueMock.mockResolvedValue(null);
+    createMock.mockResolvedValue({
+      ...SAFE_USER,
+      id: "user-new",
+      name: validBody.name,
+      email: validBody.email,
+    });
+
+    const response = await createUserRoute(postRequest(validBody));
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(body).toMatchObject({
+      name: validBody.name,
+      email: validBody.email,
+      role: UserRole.SELLER,
+    });
+    expect(body).not.toHaveProperty("passwordHash");
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(createMock.mock.calls[0][0].data.passwordHash).toEqual(
+      expect.any(String)
+    );
+    expect(createMock.mock.calls[0][0].data.role).toBe(UserRole.SELLER);
   });
 });
 

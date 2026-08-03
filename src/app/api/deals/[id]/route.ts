@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import {
@@ -115,6 +116,12 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.user.role !== UserRole.ADMIN) {
+    return NextResponse.json(
+      { error: "Forbidden - Apenas administradores podem excluir" },
+      { status: 403 }
+    );
   }
 
   const dealId = (await resolveId(context.params)).trim();

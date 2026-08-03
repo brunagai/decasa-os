@@ -37,6 +37,16 @@ export default function SettingsPage() {
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserRole, setNewUserRole] = useState<"ADMIN" | "SELLER">("SELLER");
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [createUserMessage, setCreateUserMessage] = useState<string | null>(
+    null
+  );
+  const [createUserError, setCreateUserError] = useState<string | null>(null);
+
   const loadUsers = useCallback(async () => {
     if (!isAdmin) return;
 
@@ -67,6 +77,53 @@ export default function SettingsPage() {
       void loadUsers();
     }
   }, [authenticated, isAdmin, loadUsers]);
+
+  async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreateUserMessage(null);
+    setCreateUserError(null);
+
+    if (newUserPassword.trim().length < 8) {
+      setCreateUserError("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+
+    setCreatingUser(true);
+    try {
+      const response = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newUserName.trim(),
+          email: newUserEmail.trim(),
+          password: newUserPassword.trim(),
+          role: newUserRole,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível cadastrar o usuário.");
+      }
+
+      setNewUserName("");
+      setNewUserEmail("");
+      setNewUserPassword("");
+      setNewUserRole("SELLER");
+      setCreateUserMessage("Usuário cadastrado com sucesso.");
+      await loadUsers();
+    } catch (err) {
+      setCreateUserError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao cadastrar usuário."
+      );
+    } finally {
+      setCreatingUser(false);
+    }
+  }
 
   async function handleResetPassword(
     event: FormEvent<HTMLFormElement>,
@@ -211,9 +268,105 @@ export default function SettingsPage() {
                 Usuários e senhas
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Como administrador, você pode redefinir a senha de qualquer
-                usuário. A nova senha precisa ter pelo menos 8 caracteres.
+                Cadastre novos usuários (administrador ou vendedor) e redefina
+                senhas. A senha precisa ter pelo menos 8 caracteres.
               </p>
+
+              <form
+                onSubmit={(event) => void handleCreateUser(event)}
+                className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4"
+              >
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Novo usuário
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="new-user-name"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      Nome
+                    </label>
+                    <input
+                      id="new-user-name"
+                      value={newUserName}
+                      onChange={(e) => setNewUserName(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="new-user-email"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      E-mail
+                    </label>
+                    <input
+                      id="new-user-email"
+                      type="email"
+                      value={newUserEmail}
+                      onChange={(e) => setNewUserEmail(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="new-user-password"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      Senha inicial
+                    </label>
+                    <input
+                      id="new-user-password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={newUserPassword}
+                      onChange={(e) => setNewUserPassword(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                      placeholder="Mínimo 8 caracteres"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="new-user-role"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      Papel
+                    </label>
+                    <select
+                      id="new-user-role"
+                      value={newUserRole}
+                      onChange={(e) =>
+                        setNewUserRole(e.target.value as "ADMIN" | "SELLER")
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                    >
+                      <option value="SELLER">Vendedor</option>
+                      <option value="ADMIN">Administrador</option>
+                    </select>
+                  </div>
+                </div>
+                {createUserMessage && (
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                    {createUserMessage}
+                  </p>
+                )}
+                {createUserError && (
+                  <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {createUserError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={creatingUser}
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  {creatingUser ? "Cadastrando..." : "Cadastrar usuário"}
+                </button>
+              </form>
 
               {usersLoading && (
                 <p className="mt-4 text-sm text-slate-500">
@@ -308,20 +461,7 @@ export default function SettingsPage() {
                 </ul>
               )}
             </section>
-          ) : (
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                Senha
-              </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Se você esqueceu a senha, peça ao{" "}
-                <strong className="font-semibold text-slate-800">
-                  administrador
-                </strong>{" "}
-                do DeCasa OS para redefinir em Configurações.
-              </p>
-            </section>
-          )}
+          ) : null}
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
