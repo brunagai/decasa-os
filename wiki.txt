@@ -1,0 +1,202 @@
+decasa-os/
+|-- node_modules/ # Guarda todas as bibliotecas e códigos de terceiros que o projeto usa.
+|-- prisma/ # Gerencia a estrutura do banco de dados e as tabelas.
+| |-- migrações/
+| | |-- init_foundation/ # Criou a estrutura base inicial das tabelas.
+| | |-- add_budget_versioning/ # Adicionou a parte de controle da versão dos orçamentos.
+| | |-- add_whatsapp_messages/ # Criou as tabelas para salvar as mensagens do WhatsApp.
+| | |-- add_message_intent_fields/ # Atualizou a tabela de mensagens para adicionar os campos de intenção.
+| | |-- migração_lock.toml # Cadeado de segurança para o banco de dados.
+|-- scripts/ # Contém arquivos de automação e rotinas recorrentes do sistema.
+| |-- criarPrimeiroUsuario.ts # Script para cadastrar o primeiro usuário administrador no banco de dados.
+| |-- backup.sh # Script de automação para gerar cópias de segurança (backup) do sistema.
+|-- src/ # Onde fica todo o código-fonte principal que criamos para o site.
+| |-- middleware.ts # Intercepta as requisições para verificar segurança, login e permissões antes de carregar as páginas.
+| |-- lib/ # Guarda funções de utilidade pública e conexões centrais (como o banco de dados Prisma).
+| | |-- dealSearch.ts # Funções de filtro e busca de negociações.
+| | |--dates.test.ts # Arquivo de testes automatizados para as funções de dados.
+| | |--dates.ts # Funções utilitárias para formatação e manipulação de dados.
+| | |-- phone.test.ts # Testes automatizados para validação e formatação de telefones.
+| | |-- phone.ts # Funções utilitárias para tratar e formatar números de telefone.
+| | |-- auth.config.ts # Configurações base do sistema de autenticação.
+| | |-- auth.ts # Configuração principal do NextAuth (sessões e login).
+| | |-- permissoes.ts # Regras de permissões e verificação de cargas de usuários.
+| | |-- db.ts # Inicializa e exporta a conexão central com o banco de dados via Prisma.
+| |-- serviços/ # Concentra as regras de negócio e consultas que conversam diretamente com o banco.
+| | |-- dealService.ts # Funções de busca, criação e regras de negócio para negociações/deals.
+| | |-- leadService.ts # Funções que gerenciam o cadastro e dados dos leads/clientes.
+| | |-- followUpService.ts # Regras para gerenciar os retornos e follow-ups com clientes.
+| | |-- security.test.ts # Testes automatizados focados em verificar a segurança do sistema.
+| | |-- userService.ts # Funções que buscam e gerenciam os usuários do sistema.
+| | |-- métricasService.ts # Lógica de design para métricas e relatórios do sistema.
+| | |-- messageService.ts # Gerencia o histórico e salvamento de mensagens trocadas.
+| | |-- aiService.ts # Integração com inteligência artificial para remoção de dados e conversas.
+| | |-- whatsappService.ts # Funções de comunicação e envio de mensagens via WhatsApp.
+| | |-- budgetService.ts # Gerencia a criação e controle de orçamentos para os clientes.
+| | |-- testes / # Pasta que armazena arquivos extras de testes automatizados dos serviços.
+| | | |-- real-data-smoke.test.ts # Teste automatizado de fumaça usando dados reais para verificar o funcionamento básico.
+| | | |-- governança.test.ts # Teste automatizado focado em verificar regras de governança e controle.
+| | | |-- headers-sanitization.test.ts # Teste automatizado para garantir a limpeza e segurança de cabeçalhos HTTP.
+| |-- app/ # Onde ficam as telas, páginas visuais e rotas de API do sistema (Next.js App Router).
+| | |-- layout.tsx # Estrutura visual global compartilhada por todas as páginas (como menu e cabeçalho).
+| | |-- error.tsx # Página de erro para capturar e exibir falhas na interface de forma amigável.
+| | |-- loading.tsx # Tela de carregamento exibida enquanto os dados das páginas são pesquisados.
+| | |-- page.tsx # A página inicial (Home) do sistema.
+| | |-- globals.css # Estilos CSS globais aplicados em todo o projeto.
+| | |-- api/ # Pasta que abriga todas as rotas de API do backend.
+| | | |-- users/ # Rota de API para gerenciar e listar os usuários do sistema.
+| | | | |-- route.ts # Arquivo de rota principal para listar ou cadastrar usuários em lote.
+| | | | |-- [id]/ # Pasta dinâmica para tratar um usuário específico pelo ID.
+| | | |-- leads/ # Rota de API para gerenciar o cadastro e dados dos leads.
+| | | | |-- route.ts # Lista todos os leads ou cadastra um novo lead.
+| | | | |-- [id]/route.ts # Gerencia um lead específico pelo ID.
+| | | | |-- webhook/ # Rota da API que recebe notificações automáticas (webhooks).
+| | | | | |-- route.ts # Processa e salva os dados enviados pelo webhook externo no banco.
+| | | |-- mensagens/ # Rota de API para envio e histórico de mensagens.
+| | | | |-- route.ts # Lista ou envia mensagens em lote.
+| | | | |-- [id]/route.ts # Gerencia uma mensagem específica pelo ID.
+| | | |-- métricas/ # Rota de API para buscar métricas e dados consolidados.
+| | | | |-- route.ts # Calcula e retorna os dados consolidados para relatórios.
+| | | |-- follow-ups/ # Rota de API para controle de retornos e agendamentos.
+| | | | |-- route.ts # Lista todos os retornos agendados ou criados um novo.
+| | | | |-- [id]/route.ts # Gerencia um retorno específico pelo ID.
+| | | | |-- hoje/ # Sub-rota para filtrar registros de follow-ups do dia atual.
+| | | | | |-- route.ts # Busca e retorna os follow-ups agendados para hoje.
+| | | |-- Deals/ # Rota de API para gerenciamento de negociações e funil de vendas.
+| | | | |-- route.ts # Lista o funil completo ou cria uma nova negociação.
+| | | | |-- [id]/route.ts # Gerencia uma negociação específica (detalhes ou DELETE).
+| | | |-- orçamentos/ # Rota de API para criação e manipulação dos orçamentos.
+| | | | |-- route.ts # Lista todos os orçamentos ou cria um novo.
+| | | |-- auth/ # Rota de API responsável pelos endpoints de autenticação e login.
+| | | | |-- [...nextauth]/ # Parâmetros coringa (catch-all) que interceptam rotas de auth.
+| | | | | |-- route.ts # Executa funções do NextAuth para login, logout, callback e sessão.
+| | | |-- base-técnica/ # Rota de API para dados e consultas técnicas.
+| | | | |-- route.ts # Fornece dados específicos para a técnica base do sistema.
+| | | |-- fila-do-dia/ # Rota de API para gerenciar a lista de tarefas diárias.
+| | | | |-- route.ts # Retorna e organiza a listagem de tarefas priorizadas para o dia.
+| | | |-- negociações/ # Rota de API alternativa para manipulação de negociações.
+| | | | |-- route.ts # Rota complementar para listagem geral de negociações.
+| | | |-- orcamentos/ # Rota de API alternativa para controle de orçamentos.
+| | | | |-- route.ts # Rota complementar para listagem geral de orçamentos.
+| | | |-- painel/ # Rota de API para fornecer dados do painel principal (dashboard).
+| | | | |-- route.ts # fornecedores de indicadores consolidados do Dashboard.
+| | | |-- prospecção/ # Rota de API focada nas ações e registros de prospecção.
+| | | | |-- route.ts # Registra e consulta ações de prospecção de novos clientes.
+| | | | |-- cadência/ # Subpasta de API para regras de cadência de prospecção.
+| | | | | |-- route.ts # Processo de requisições de dados da cadência de prospecção.
+| | | |-- whatsapp/ # Rota de API para integração e disparo via WhatsApp.
+| | | | |-- webhook/ # Subpasta que intercepta notificações do WhatsApp.
+| | | | | |-- route.ts # Processo de eventos do WhatsApp e atualização do sistema.
+| | |-- settings/ # Página e rotas referentes às configurações do sistema/usuário.
+| | | |-- page.ts # A tela visual da página de configurações.
+| | |-- mensagens/ # Página e rotas focadas no gerenciamento de mensagens.
+| | | |-- page.ts # A tela visual da página de mensagens.
+| | |-- relatórios/ # Página e rotas de relatórios e métricas.
+| | | |-- page.ts # A tela visual da página de relatórios.
+| | |-- leads/ # Página e rotas para gerenciamento de leads.
+| | | |-- news/ # Tela de cadastro de um novo lead (/leads/new).
+| | | | |-- page.ts # Tela visual de gerenciamento de leads.
+| | |-- ofertas/ # Página e rotas do funil de vendas e negociações.
+| | | |-- page.ts # Tela visual principal de listagem/painel de negociações.
+| | | |-- [dealId]/ # Pasta dinâmica de uma negociação individual pelo ID.
+| | | | |-- page.tsx # Tela visual com detalhes completos da negociação.
+| | | | |-- orçamentos/ # Orçamentos garantidos a essa negociação específica.
+| | | | | |-- page.tsx # Tela visual que exibe e gerencia orçamentos de negociação.
+| | |-- login/ # Página de autenticação e acesso ao sistema.
+| | | |-- page.tsx # Tela visual principal da página de login.
+| | | |-- LoginForm.tsx # Componente reutilizável do formulário de login.
+| | |-- follow-ups/ # Página e rotas para controle de acompanhamento e retornos.
+| | | |-- page.tsx # Tela visual de listagem dos retornos agendados.
+| | |-- fila-do-dia/ # Página e rotas com a fila de tarefas e atendimentos.
+| | | |-- page.tsx # Tela visual da fila de tarefas e atendimentos prioritários.
+| | |-- negociações/ # Página e rotas alternativas para gerenciamento de negociações.
+| | | |-- page.tsx # Tela visual complementar ao painel de negociações.
+| | |-- painel/ # Página do painel principal.
+| | | |-- page.tsx # Tela visual do Dashboard com indicadores gerais.
+| | |-- prospecção/ # Página e rotas focadas na prospecção de novos clientes.
+| | | |-- page.tsx # Tela visual que exibe o módulo e listas de prospecção.
+| |-- componentes/ # Guarda blocos de interface reutilizáveis ​​(botões, menus e pedaços de tela).
+| | |-- AppNav.tsx # Componente de navegação principal (barra lateral ou menu superior). | | |-- AuthSessionProvider.tsx # Provedor de contexto de autenticação para o frontend. | | |-- GaugeProbability.tsx # Componente visual em formato de medidor de probabilidades. | | |-- NegociacaoCard.tsx # Componente de cartão para dados resumidos de negociação. | | |-- ThemeToggle.tsx # Componente de alternância entre modo claro e escuro.
+| |-- types/ # Define os moldes e tipos de dados customizados do TypeScript.
+| | |-- next-auth.d.ts # Declaração de tipos para estender interfaces padrão do NextAuth.
+| |-- server/ # Contém lógicas e rotinas externas para o lado do servidor.
+| | |-- cadênciaAgent.ts # Agente de IA para gerenciar cadências de prospecção.
+| | |-- executiveAgent.ts # Agente de IA executivo para apoio em decisões e automatizações.
+| | |-- followUpEngine.ts # Mecanismo de regras para disparar e controlar retornos.
+| | |-- followUpMessageAgent.ts # Agente de IA especializado em mensagens de follow-up.
+| | |-- KnowledgeBase.ts # Gerenciador da base de conhecimento interna para IA.
+| | |-- kpiService.ts # Serviço de cálculo e processamento de KPIs e métricas.
+| | |-- leadInterpreter.ts # Agente/Serviço de IA que interpreta dados e interessa dos leads.
+| | |-- negociacaoService.ts # Serviço que centraliza regras de negócio de negociações.
+| | |-- prospectionAgent.ts # Agente de IA voltado para prospecção e abordagem.
+| | |-- styleLearningAgent.ts # Agente de IA focado em aprender/adaptar estilos de escrita.
+| | |-- TechnicalAgent.ts # Agente de IA especializado em suporte à técnica básica.
+| | |-- jobs/ # Tarefas automatizadas em segundo plano (background jobs).
+| | |-- dailyFollowUpJob.ts # Tarefa diária para processar os follow-ups do dia.
+|-- .next/ # Arquivos temporários e de build gerados pelo Next.js.
+| |-- server/ # Código compilado do servidor e páginas otimizadas.
+| | |-- middleware-build-manifest.js # Manifesto de build para Middlewares. | | |-- middleware-react-loadable-manifest.js # Manifesto de som dinâmico para Middleware. | | |-- next-font-manifest.js # Mapeia fontes otimizadas do Next.js para o servidor. | | |-- next-font-manifest.json # Versão JSON do manifesto de fontes. | | |-- app-paths-manifest.json # Mapeia caminhos das rotas do App Router para arquivos compilados. | | |-- interceptation-route-rewrite-manifest.js # Manifesto de reescrita para rotas de interceptação. | | |-- middleware-manifest.json # Lista e configuração de Middlewares ativos. | | |-- pages-manifest.json # Mapeia rotas do Pages Router tradicional. | | |-- server-reference-manifest.js # Manifesto de Ações de Servidor e referências de servidor. | | |-- server-reference-manifest.json # Versão JSON do manifesto de Server Actions. | | |-- webpack-runtime.js # Runtime do Webpack usado pelo servidor. | | |-- edge-runtime-webpack.js # Runtime do Webpack para Edge Runtime. | | |-- app/ # Estrutura compilada de páginas e rotas do App Router. | | | |-- page_client-reference-manifest.js # Manifesto de componentes do cliente na raiz. | | | |-- page.js # Versão compilada em JS da página raiz.
+| | | |-- api/ # Rotas de API compiladas do servidor.
+| | | | |-- Deals/ # API compilada de negociações.
+| | | | | |-- route.js # JS compilado da API de negócios.
+| | | | |-- follow-ups/ # API compilada de follow-ups.
+| | | | | |-- hoje/
+| | | | | |-- route.js # JS compilado da API de follow-ups de hoje.
+| | | | |-- auth/ # API compilada de autenticação.
+| | | | | |-- [...nextauth]/
+| | | | | |-- route.js # JS compilado da rota coringa do NextAuth.
+| | | |-- ofertas/ # Páginas compiladas de negociações.
+| | | | |-- page_client-reference-manifest.js # Manifesto de componentes do cliente de negócios. | | | | |-- page.js # JS compilado da página de ofertas. | | | |-- follow-ups/ # Páginas compiladas de follow-ups.
+| | | | |-- page_client-reference-manifest.js # Manifesto de componentes do cliente de acompanhamento. | | | | |-- page.js # JS compilado da página de acompanhamento. | | | |-- login/ # Páginas compiladas de login.
+| | | | |-- page_client-reference-manifest.js # Manifesto de componentes do cliente de login. | | | | |-- page.js # JS compilado da página de login. | | |-- vendor-chunks/ # Bibliotecas de terceiros (node_modules) otimizadas para o servidor.
+| | | |-- next.js # Módulos essenciais do Next.js para o servidor. | | | |-- @auth.js # Funcionalidades centrais do @auth. | | | |-- @panva.js # Utilitários de criptografia e padrões web (@panva). | | | |-- @swc.js # Compilador e otimizador SWC. | | | |-- bcryptjs.js # Módulo de hash e criptografia de senhas. | | | |-- jose.js # Manipulação de JWT e criptografia. | | | |-- next-auth.js # Integração e lógica do NextAuth. | | | |-- oauth4webapi.js # Cliente OAuth 2.0 e OpenID Connect. | | | |-- preact.js # Versão leve do React usada pelo ecossistema. | | | |-- preact-render-to-string.js # Renderização de componentes Preact em string no servidor. | | | |-- zod.js # Validação e modelagem baseada em esquemas. | | |-- src/ # Espelho compilado dos códigos do servidor.
+| | | |-- middleware.js # JS compilado do middleware principal. | | |-- static/ # Ativos estáticos gerados para o servidor.
+| | |-- webpack/ # Manifesto de atualização HMR do Webpack para o servidor.
+| | |-- 633457081244afec._hot-update.json # Manifesto HMR de alterações recentes no servidor. | |-- static/ # Arquivos estáticos compilados para o navegador (JS do cliente, CSS e assets).
+| | |-- webpack/ # Manifesto HMR do Webpack para o cliente.
+| | |-- chunks/ # Pedaços (chunks) de código JavaScript divididos para o navegador.
+| | | |-- webpack.js # Runtime e gerenciador de módulos do Webpack para o cliente. | | | |-- app-pages-internals.js # Suporte interno para o App Router no cliente. | | | |-- main-app.js # Script principal que inicializa o App Router no navegador. | | | |-- polyfills.js # Compatibilidade para recursos modernos em navegadores legados. | | | |-- app/ # Chunks específicos para rotas e componentes do App Router.
+| | | |-- layout.js # Layout raiz compilado para o cliente. | | | |-- page.js # Página principal (raiz) compilada para o cliente. | | | |-- error.js # Tratamento de erros compilado para o cliente. | | | |-- loading.js # Estado de carregamento compilado para o cliente. | | | |-- ofertas/ # Pedaços do módulo de negociações.
+| | | | |-- route.js # API de negociações otimizada para o cliente.
+| | | |-- follow-ups/ # Pedaços do módulo de follow-ups.
+| | | | |-- route.js # API de acompanhamento otimizada para o cliente.
+| | | |-- login/ # Pedaços do módulo de login.
+| | | |-- route.js # API de login otimizada para o cliente. | | |-- css/ # Arquivos de estilos (CSS) compilados e otimizados.
+| | | |-- app/ # Estilos divididos para o App Router.
+| | | |-- layout.css # CSS desenvolvido e otimizado do layout raiz. | | |-- desenvolvimento/ # Suporte ao ambiente de desenvolvimento.
+| | |-- _buildManifest.js # Manifesto de build para carregar recursos dinamicamente. | | |-- _ssgManifest.js # Manifesto de páginas geradas estaticamente (SSG). | |-- types/ # Tipagens internas automáticas geradas pelo Next.js para rotas e páginas.
+| | |-- package.json # Configuração e metadados de tipos. | | |-- app/ # Dicas automáticas para o App Router.
+| | |-- layout # Dica em TS para o layout raiz.
+| | |-- page # Tipagem em TS para a página principal (raiz).
+| | |-- api/ # Tipagens para rotas de API.
+| | | |-- ofertas/ # Tipagens da API de negociações.
+| | | | |-- route.d.ts # Declaração de tipos de API de negociações.
+| | | |-- follow-ups/ # Tipagens da API de follow-ups.
+| | | | |-- route.d.ts # Declaração de tipos de API de acompanhamento.
+| | | |-- auth/ # Tipagens da API de autenticação.
+| | | |-- [...nextauth]/
+| | | |-- route.d.ts # Declaração de tipos de API de autenticação.
+| | |-- Deals/ # Tipagens para o módulo de negociações.
+| | | |-- page.ts # Tipagem em TS para a página de negociações. | | |-- follow-ups/ # Dicas para o módulo de follow-ups.
+| | | |-- page.ts # Tipagem em TS para a página de follow-ups. | | |-- login/ # Dicas para a página de login.
+| | |-- page.ts # Tipagem em TS para a página de login. | |-- app-build-manifest.json # Manifesto com relação aos arquivos do App Router gerados no build.
+| |-- build-manifest.json # Manifesto principal mapeando arquivos essenciais de cada página.
+| |-- package.json # Metadados de build para controle interno do Next.js.
+| |-- react-loadable-manifest.json # Rastreamento de componentes carregados dinamicamente (divisão de código).
+| |-- trace # Log e rastreamento interno de compilação.
+| |-- cache/ # Cache interno para acelerar compilações futuras.
+|-- .env.example # Modelo de exemplo com as variáveis ​​de ambiente permitidas.
+|-- .gitignore # Lista de arquivos e pastas ignorados pelo Git.
+|-- Dockerfile # Configuração para empacotar o sistema em um contêiner de servidor.
+|-- ENTREGA # Guia de passagem de básico e anotações importantes do projeto.
+|-- USER_GUIDE # Guia de instruções de uso do sistema.
+|-- tsconfig.json # Configurações de regras do TypeScript.
+|-- vitest.config # Configurações para testes automatizados.
+|-- next.config.js # Configurações principais do framework Next.js.
+|-- next-env.d.ts # Arquivo automático do Next.js para o TypeScript.
+|-- package.json # A identidade do projeto, lista de dependências e comandos.
+|-- package-lock.json # Trava as versões exatas de todos os pacotes instalados.
+|-- postcss.config.js # Configuração para o processamento de estilos CSS.
+|-- README # Apresentação geral e instruções do repositório.
+|-- tailwind.config.js # Configurações do framework de design Tailwind CSS.
+|-- TECHNICAL_DOCS # Documentação técnica específica sobre a arquitetura.

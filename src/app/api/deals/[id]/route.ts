@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
+import { auth } from "@/lib/auth";
 import { DealNotFoundError, getDealById, deleteDeal } from "@/services/dealService";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +41,14 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.user.role !== UserRole.ADMIN) {
+    return NextResponse.json({ error: "Forbidden - Apenas administradores podem excluir" }, { status: 403 });
+  }
+
   const dealId = (await resolveId(context.params)).trim();
 
   if (!dealId) {
