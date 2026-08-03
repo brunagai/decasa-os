@@ -346,13 +346,24 @@ describe("Governance — metrics aggregate contract", () => {
     const { db } = await import("@/lib/db");
     const countMock = db.activity.count as ReturnType<typeof vi.fn>;
     countMock.mockResolvedValue(0);
-    dealFindManyMock.mockResolvedValue([
-      {
-        stage: DealStage.NEW,
-        estimatedValue: null,
-        budgets: [{ totalValue: 1000 }],
-      },
-    ]);
+    dealFindManyMock.mockImplementation(
+      async (args: { where?: { deletedAt?: unknown } }) => {
+        if (
+          args?.where &&
+          "deletedAt" in args.where &&
+          args.where.deletedAt !== null
+        ) {
+          return [];
+        }
+        return [
+          {
+            stage: DealStage.NEW,
+            estimatedValue: null,
+            budgets: [{ totalValue: 1000 }],
+          },
+        ];
+      }
+    );
 
     const metrics = await getCrmMetrics();
 
@@ -364,10 +375,12 @@ describe("Governance — metrics aggregate contract", () => {
         overdue: 0,
         completedToday: 0,
       },
+      deleted: { count: 0, totalValue: 0, items: [] },
     });
     expectNoSensitiveFields(metrics);
 
     expect(dealFindManyMock.mock.calls[0][0]).toEqual({
+      where: { deletedAt: null },
       select: {
         stage: true,
         estimatedValue: true,

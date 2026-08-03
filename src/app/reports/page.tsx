@@ -1,8 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type StageKey = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
+
+type DeletedDealItem = {
+  id: string;
+  title: string;
+  leadName: string;
+  totalValue: number;
+  deletedAt: string;
+};
 
 type MetricsPayload = {
   stages: Array<{
@@ -20,6 +29,11 @@ type MetricsPayload = {
     pending: number;
     overdue: number;
     completedToday: number;
+  };
+  deleted: {
+    count: number;
+    totalValue: number;
+    items: DeletedDealItem[];
   };
 };
 
@@ -51,6 +65,7 @@ export default function ReportsPage() {
   const [metrics, setMetrics] = useState<MetricsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   const loadMetrics = useCallback(async () => {
     setLoading(true);
@@ -84,8 +99,10 @@ export default function ReportsPage() {
     void loadMetrics();
   }, [loadMetrics]);
 
-  const maxStageCount =
-    metrics?.stages.reduce((max, stage) => Math.max(max, stage.count), 0) ?? 0;
+  const maxStageCount = Math.max(
+    metrics?.stages.reduce((max, stage) => Math.max(max, stage.count), 0) ?? 0,
+    metrics?.deleted.count ?? 0
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -254,6 +271,70 @@ export default function ReportsPage() {
                   </li>
                 );
               })}
+
+              <li>
+                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleted((open) => !open)}
+                    className="text-sm font-medium text-slate-800 underline-offset-2 hover:underline"
+                  >
+                    Deletados
+                    <span className="ml-1 text-xs font-normal text-slate-500">
+                      {showDeleted ? "(ocultar)" : "(ver lista)"}
+                    </span>
+                  </button>
+                  <p className="text-sm text-slate-500">
+                    {metrics.deleted?.count ?? 0} ·{" "}
+                    {formatMoney(metrics.deleted?.totalValue ?? 0)}
+                  </p>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-rose-700 transition-all"
+                    style={{
+                      width: `${
+                        maxStageCount > 0
+                          ? Math.max(
+                              ((metrics.deleted?.count ?? 0) / maxStageCount) *
+                                100,
+                              (metrics.deleted?.count ?? 0) > 0 ? 6 : 0
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+
+                {showDeleted && (
+                  <ul className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    {(metrics.deleted?.items?.length ?? 0) === 0 ? (
+                      <li className="text-sm text-slate-500">
+                        Nenhum caso deletado.
+                      </li>
+                    ) : (
+                      metrics.deleted.items.map((item) => (
+                        <li key={item.id}>
+                          <Link
+                            href={`/deals/${item.id}`}
+                            className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-slate-800 hover:underline"
+                          >
+                            <span>
+                              {item.leadName}
+                              <span className="ml-2 text-xs text-slate-500">
+                                {item.title}
+                              </span>
+                            </span>
+                            <span className="text-slate-500">
+                              {formatMoney(item.totalValue)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                )}
+              </li>
             </ul>
           </section>
         </>

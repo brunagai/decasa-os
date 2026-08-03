@@ -22,6 +22,14 @@ export type StageMetrics = {
   totalValue: number;
 };
 
+export type DeletedDealMetric = {
+  id: string;
+  title: string;
+  leadName: string;
+  totalValue: number;
+  deletedAt: string;
+};
+
 export type CrmMetrics = {
   stages: StageMetrics[];
   pipelineValue: number;
@@ -34,6 +42,11 @@ export type CrmMetrics = {
     pending: number;
     overdue: number;
     completedToday: number;
+  };
+  deleted: {
+    count: number;
+    totalValue: number;
+    items: DeletedDealMetric[];
   };
 };
 
@@ -74,9 +87,10 @@ function resolveDealValue(deal: {
 export async function getCrmMetrics(): Promise<CrmMetrics> {
   const { startOfDay, endOfDay } = getSaoPauloDayBounds();
 
-  const [deals, pendingFollowUps, overdueFollowUps, completedToday] =
+  const [deals, deletedDeals, pendingFollowUps, overdueFollowUps, completedToday] =
     await Promise.all([
       db.deal.findMany({
+        where: { deletedAt: null },
         select: {
           stage: true,
           estimatedValue: true,
@@ -87,11 +101,28 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
           },
         },
       }),
+      db.deal.findMany({
+        where: { deletedAt: { not: null } },
+        select: {
+          id: true,
+          title: true,
+          deletedAt: true,
+          estimatedValue: true,
+          lead: { select: { name: true } },
+          budgets: {
+            orderBy: { version: "desc" },
+            take: 1,
+            select: { totalValue: true },
+          },
+        },
+        orderBy: { deletedAt: "desc" },
+      }),
       db.activity.count({
         where: {
           completed: false,
           dueDate: { gte: startOfDay, lte: endOfDay },
           deal: {
+            deletedAt: null,
             stage: { notIn: [DealStage.WON, DealStage.LOST] },
           },
         },
@@ -101,6 +132,7 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
           completed: false,
           dueDate: { lt: startOfDay },
           deal: {
+            deletedAt: null,
             stage: { notIn: [DealStage.WON, DealStage.LOST] },
           },
         },
@@ -109,6 +141,7 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
         where: {
           completed: true,
           updatedAt: { gte: startOfDay, lte: endOfDay },
+          deal: { deletedAt: null },
         },
       }),
     ]);
@@ -141,6 +174,19 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
   const closed = won.count + lost.count;
   const conversionRate = closed > 0 ? won.count / closed : 0;
 
+  const deletedItems: DeletedDealMetric[] = deletedDeals.map((deal) => ({
+    id: deal.id,
+    title: deal.title,
+    leadName: deal.lead?.name ?? "Cliente sem nome",
+    totalValue: resolveDealValue(deal),
+    deletedAt: (deal.deletedAt ?? new Date()).toISOString(),
+  }));
+
+  const deletedTotalValue = deletedItems.reduce(
+    (sum, item) => sum + item.totalValue,
+    0
+  );
+
   return {
     stages,
     pipelineValue,
@@ -153,6 +199,11 @@ export async function getCrmMetrics(): Promise<CrmMetrics> {
       pending: pendingFollowUps,
       overdue: overdueFollowUps,
       completedToday,
+    },
+    deleted: {
+      count: deletedItems.length,
+      totalValue: deletedTotalValue,
+      items: deletedItems,
     },
   };
 }

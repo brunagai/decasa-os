@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 type DealStage = "NEW" | "BUDGETING" | "NEGOTIATION" | "WON" | "LOST";
 type LeadChannel =
@@ -135,6 +135,7 @@ function formatExtractedData(data: unknown): string | null {
 
 export default function DealDetailsPage() {
   const params = useParams<{ dealId: string }>();
+  const router = useRouter();
   const dealId = typeof params.dealId === "string" ? params.dealId : "";
 
   const [deal, setDeal] = useState<DealDetails | null>(null);
@@ -152,6 +153,8 @@ export default function DealDetailsPage() {
   const [editValue, setEditValue] = useState("");
   const [valueSaveError, setValueSaveError] = useState<string | null>(null);
   const [savingValue, setSavingValue] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadDeal = useCallback(async () => {
     if (!dealId) {
@@ -285,6 +288,39 @@ export default function DealDetailsPage() {
     }
   }
 
+  async function handleDeleteCase() {
+    if (!deal) return;
+    const confirmed = window.confirm(
+      "Excluir este caso? Ele sai do funil e da fila, mas continua visível em Relatórios → Deletados."
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const response = await fetch(`/api/deals/${deal.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível excluir o caso.");
+      }
+      router.replace("/deals");
+      router.refresh();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao excluir o caso."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function handleSaveClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!deal?.lead?.id) return;
@@ -412,13 +448,23 @@ export default function DealDetailsPage() {
                     Cliente
                   </h2>
                   {!editingClient && (
-                    <button
-                      type="button"
-                      onClick={startEditClient}
-                      className="text-sm font-medium text-slate-700 underline-offset-2 hover:underline"
-                    >
-                      Editar
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={startEditClient}
+                        className="text-sm font-medium text-slate-700 underline-offset-2 hover:underline"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={() => void handleDeleteCase()}
+                        className="text-sm font-medium text-rose-700 underline-offset-2 hover:underline disabled:opacity-60"
+                      >
+                        {deleting ? "Excluindo..." : "Excluir"}
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -476,7 +522,20 @@ export default function DealDetailsPage() {
                       >
                         Cancelar
                       </button>
+                      <button
+                        type="button"
+                        disabled={savingClient || deleting}
+                        onClick={() => void handleDeleteCase()}
+                        className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                      >
+                        {deleting ? "Excluindo..." : "Excluir"}
+                      </button>
                     </div>
+                    {deleteError && (
+                      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {deleteError}
+                      </p>
+                    )}
                   </form>
                 ) : (
                   <>
@@ -495,6 +554,11 @@ export default function DealDetailsPage() {
                     {deal.lead?.email && (
                       <p className="mt-1 text-sm text-slate-600">
                         {deal.lead.email}
+                      </p>
+                    )}
+                    {deleteError && (
+                      <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {deleteError}
                       </p>
                     )}
                   </>

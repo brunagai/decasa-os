@@ -74,6 +74,7 @@ export async function getTodayFollowUpQueue() {
 
   const activeDeals = await db.deal.findMany({
     where: {
+      deletedAt: null,
       stage: { notIn: [DealStage.WON, DealStage.LOST] },
     },
     select: {
@@ -118,6 +119,7 @@ export async function getTodayFollowUpQueue() {
       completed: false,
       dueDate: { lte: endOfDay },
       deal: {
+        deletedAt: null,
         stage: { notIn: [DealStage.WON, DealStage.LOST] },
       },
     },

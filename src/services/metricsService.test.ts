@@ -19,6 +19,15 @@ vi.mock("@/lib/db", () => ({
 
 import { getCrmMetrics } from "@/services/metricsService";
 
+function mockDeals(active: unknown[], deleted: unknown[] = []) {
+  dealFindManyMock.mockImplementation(async (args: { where?: { deletedAt?: unknown } }) => {
+    if (args?.where && "deletedAt" in args.where && args.where.deletedAt !== null) {
+      return deleted;
+    }
+    return active;
+  });
+}
+
 describe("getCrmMetrics — monetary values", () => {
   beforeEach(() => {
     dealFindManyMock.mockReset();
@@ -27,7 +36,7 @@ describe("getCrmMetrics — monetary values", () => {
   });
 
   it("uses latest budget total when estimatedValue is null", async () => {
-    dealFindManyMock.mockResolvedValue([
+    mockDeals([
       {
         stage: DealStage.WON,
         estimatedValue: null,
@@ -52,10 +61,11 @@ describe("getCrmMetrics — monetary values", () => {
     expect(metrics.pipelineValue).toBe(8000);
     expect(metrics.activeDeals).toBe(1);
     expect(metrics.conversionRate).toBe(0.5);
+    expect(metrics.deleted).toEqual({ count: 0, totalValue: 0, items: [] });
   });
 
   it("falls back to estimatedValue when there is no budget", async () => {
-    dealFindManyMock.mockResolvedValue([
+    mockDeals([
       {
         stage: DealStage.BUDGETING,
         estimatedValue: 2500,
@@ -76,7 +86,7 @@ describe("getCrmMetrics — monetary values", () => {
   });
 
   it("prefers budget over stale estimatedValue", async () => {
-    dealFindManyMock.mockResolvedValue([
+    mockDeals([
       {
         stage: DealStage.WON,
         estimatedValue: 100,
@@ -86,5 +96,38 @@ describe("getCrmMetrics — monetary values", () => {
 
     const metrics = await getCrmMetrics();
     expect(metrics.won.totalValue).toBe(9900);
+  });
+
+  it("lists soft-deleted deals separately", async () => {
+    mockDeals(
+      [
+        {
+          stage: DealStage.NEW,
+          estimatedValue: 100,
+          budgets: [],
+        },
+      ],
+      [
+        {
+          id: "deal-del-1",
+          title: "Opp deletada",
+          deletedAt: new Date("2026-08-01T12:00:00.000Z"),
+          estimatedValue: null,
+          lead: { name: "Cliente X" },
+          budgets: [{ totalValue: 300 }],
+        },
+      ]
+    );
+
+    const metrics = await getCrmMetrics();
+
+    expect(metrics.totalDeals).toBe(1);
+    expect(metrics.deleted.count).toBe(1);
+    expect(metrics.deleted.totalValue).toBe(300);
+    expect(metrics.deleted.items[0]).toMatchObject({
+      id: "deal-del-1",
+      leadName: "Cliente X",
+      totalValue: 300,
+    });
   });
 });

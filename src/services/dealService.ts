@@ -59,6 +59,7 @@ const dealDetailInclude = {
  */
 export async function listDeals() {
   return db.deal.findMany({
+    where: { deletedAt: null },
     include: dealListInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -119,15 +120,17 @@ export async function deleteDeal(dealId: string) {
 
   const existing = await db.deal.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, deletedAt: true },
   });
 
-  if (!existing) {
+  if (!existing || existing.deletedAt) {
     throw new DealNotFoundError(id);
   }
 
-  return db.deal.delete({
+  return db.deal.update({
     where: { id },
+    data: { deletedAt: new Date() },
+    include: dealListInclude,
   });
 }
 
