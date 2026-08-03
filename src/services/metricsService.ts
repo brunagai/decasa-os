@@ -37,8 +37,17 @@ export type CrmMetrics = {
   };
 };
 
-function toNumber(value: Prisma.Decimal | number | null | undefined): number {
-  if (value == null) return 0;
+function toNumber(value: Prisma.Decimal | number | string | null | undefined): number {
+  if (value == null || value === "") return 0;
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "toNumber" in value &&
+    typeof (value as { toNumber?: unknown }).toNumber === "function"
+  ) {
+    const numeric = (value as Prisma.Decimal).toNumber();
+    return Number.isFinite(numeric) ? numeric : 0;
+  }
   const numeric = typeof value === "number" ? value : Number(value);
   return Number.isFinite(numeric) ? numeric : 0;
 }

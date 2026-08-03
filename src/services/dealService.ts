@@ -1,4 +1,4 @@
-import { DealStage } from "@prisma/client";
+import { DealStage, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 export class DealNotFoundError extends Error {
@@ -128,5 +128,53 @@ export async function deleteDeal(dealId: string) {
 
   return db.deal.delete({
     where: { id },
+  });
+}
+
+export class InvalidDealValueError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidDealValueError";
+  }
+}
+
+/**
+ * Sets deal.estimatedValue used by funnel cards and reports fallback.
+ * Pass null to clear.
+ */
+export async function updateDealEstimatedValue(
+  dealId: string,
+  estimatedValue: number | null
+) {
+  const id = dealId.trim();
+  if (!id) {
+    throw new DealNotFoundError(dealId);
+  }
+
+  if (
+    estimatedValue != null &&
+    (!Number.isFinite(estimatedValue) || estimatedValue < 0)
+  ) {
+    throw new InvalidDealValueError(
+      "estimatedValue must be a non-negative number"
+    );
+  }
+
+  const existing = await db.deal.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new DealNotFoundError(id);
+  }
+
+  return db.deal.update({
+    where: { id },
+    data: {
+      estimatedValue:
+        estimatedValue == null ? null : new Prisma.Decimal(estimatedValue),
+    },
+    include: dealListInclude,
   });
 }

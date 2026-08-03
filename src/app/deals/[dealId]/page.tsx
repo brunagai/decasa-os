@@ -148,6 +148,11 @@ export default function DealDetailsPage() {
   const [clientSaveError, setClientSaveError] = useState<string | null>(null);
   const [savingClient, setSavingClient] = useState(false);
 
+  const [editingValue, setEditingValue] = useState(false);
+  const [editValue, setEditValue] = useState("");
+  const [valueSaveError, setValueSaveError] = useState<string | null>(null);
+  const [savingValue, setSavingValue] = useState(false);
+
   const loadDeal = useCallback(async () => {
     if (!dealId) {
       setNotFound(true);
@@ -205,6 +210,79 @@ export default function DealDetailsPage() {
   function cancelEditClient() {
     setEditingClient(false);
     setClientSaveError(null);
+  }
+
+  function startEditValue() {
+    if (!deal) return;
+    const latestBudget = deal.budgets?.[0]?.totalValue;
+    const current =
+      latestBudget != null && latestBudget !== ""
+        ? latestBudget
+        : deal.estimatedValue;
+    const numeric =
+      current == null || current === ""
+        ? ""
+        : String(typeof current === "number" ? current : Number(current) || "");
+    setEditValue(numeric === "NaN" ? "" : numeric);
+    setValueSaveError(null);
+    setEditingValue(true);
+  }
+
+  function cancelEditValue() {
+    setEditingValue(false);
+    setValueSaveError(null);
+  }
+
+  async function handleSaveValue(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!deal) return;
+
+    const raw = editValue.trim().replace(",", ".");
+    let estimatedValue: number | null = null;
+
+    if (raw !== "") {
+      const numeric = Number(raw);
+      if (!Number.isFinite(numeric) || numeric < 0) {
+        setValueSaveError("Informe um valor em reais maior ou igual a zero.");
+        return;
+      }
+      estimatedValue = numeric;
+    }
+
+    setSavingValue(true);
+    setValueSaveError(null);
+
+    try {
+      const response = await fetch(`/api/deals/${deal.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estimatedValue }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível salvar o valor.");
+      }
+
+      const updated = (await response.json()) as {
+        estimatedValue: string | number | null;
+      };
+
+      setDeal((prev) =>
+        prev ? { ...prev, estimatedValue: updated.estimatedValue } : prev
+      );
+      setEditingValue(false);
+    } catch (err) {
+      setValueSaveError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao salvar o valor."
+      );
+    } finally {
+      setSavingValue(false);
+    }
   }
 
   async function handleSaveClient(event: FormEvent<HTMLFormElement>) {
@@ -424,9 +502,20 @@ export default function DealDetailsPage() {
               </div>
 
               <div>
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  Negociação
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Negociação
+                  </h2>
+                  {!editingValue && (
+                    <button
+                      type="button"
+                      onClick={startEditValue}
+                      className="text-sm font-medium text-slate-700 underline-offset-2 hover:underline"
+                    >
+                      Editar valor
+                    </button>
+                  )}
+                </div>
                 <p className="mt-2 text-base font-medium text-slate-900">
                   {deal.title}
                 </p>
@@ -436,12 +525,61 @@ export default function DealDetailsPage() {
                     {STAGE_LABELS[deal.stage] ?? deal.stage}
                   </span>
                 </p>
-                <p className="mt-2 text-sm text-slate-700">
-                  Valor estimado:{" "}
-                  <span className="font-semibold text-slate-900">
-                    {formatMoney(deal.estimatedValue)}
-                  </span>
-                </p>
+                {editingValue ? (
+                  <form onSubmit={handleSaveValue} className="mt-3 space-y-3">
+                    <div>
+                      <label
+                        htmlFor="deal-value"
+                        className="block text-xs font-medium text-slate-600"
+                      >
+                        Valor do negócio (R$)
+                      </label>
+                      <input
+                        id="deal-value"
+                        inputMode="decimal"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-400"
+                        placeholder="Ex.: 4200"
+                      />
+                      <p className="mt-1 text-xs text-slate-500">
+                        Esse valor aparece nos Relatórios. Se houver orçamento,
+                        o total do orçamento mais recente tem prioridade.
+                      </p>
+                    </div>
+                    {valueSaveError && (
+                      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {valueSaveError}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        disabled={savingValue}
+                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                      >
+                        {savingValue ? "Salvando..." : "Salvar"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingValue}
+                        onClick={cancelEditValue}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="mt-2 text-sm text-slate-700">
+                    Valor:{" "}
+                    <span className="font-semibold text-slate-900">
+                      {formatMoney(
+                        deal.budgets?.[0]?.totalValue ?? deal.estimatedValue
+                      )}
+                    </span>
+                  </p>
+                )}
                 <p className="mt-2 text-sm text-slate-700">
                   Responsável: {deal.user?.name ?? "Sem responsável"}
                 </p>
