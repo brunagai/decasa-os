@@ -66,6 +66,8 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const loadMetrics = useCallback(async () => {
     setLoading(true);
@@ -94,6 +96,33 @@ export default function ReportsPage() {
       setLoading(false);
     }
   }, []);
+
+  async function handleRestoreDeal(dealId: string) {
+    setRestoringId(dealId);
+    setRestoreError(null);
+    try {
+      const response = await fetch(`/api/deals/${dealId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restore: true }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível restaurar o caso.");
+      }
+      await loadMetrics();
+    } catch (err) {
+      setRestoreError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao restaurar o caso."
+      );
+    } finally {
+      setRestoringId(null);
+    }
+  }
 
   useEffect(() => {
     void loadMetrics();
@@ -308,16 +337,24 @@ export default function ReportsPage() {
 
                 {showDeleted && (
                   <ul className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    {restoreError && (
+                      <li className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {restoreError}
+                      </li>
+                    )}
                     {(metrics.deleted?.items?.length ?? 0) === 0 ? (
                       <li className="text-sm text-slate-500">
                         Nenhum caso deletado.
                       </li>
                     ) : (
                       metrics.deleted.items.map((item) => (
-                        <li key={item.id}>
+                        <li
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800"
+                        >
                           <Link
                             href={`/deals/${item.id}`}
-                            className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-slate-800 hover:underline"
+                            className="min-w-0 flex-1 hover:underline"
                           >
                             <span>
                               {item.leadName}
@@ -325,10 +362,20 @@ export default function ReportsPage() {
                                 {item.title}
                               </span>
                             </span>
-                            <span className="text-slate-500">
+                            <span className="ml-2 text-slate-500">
                               {formatMoney(item.totalValue)}
                             </span>
                           </Link>
+                          <button
+                            type="button"
+                            disabled={restoringId === item.id}
+                            onClick={() => void handleRestoreDeal(item.id)}
+                            className="shrink-0 text-sm font-medium text-slate-800 underline-offset-2 hover:underline disabled:opacity-60"
+                          >
+                            {restoringId === item.id
+                              ? "Restaurando..."
+                              : "Restaurar no funil"}
+                          </button>
                         </li>
                       ))
                     )}

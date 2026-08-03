@@ -19,6 +19,7 @@ type DealDetails = {
   stage: DealStage;
   estimatedValue: string | number | null;
   probability: number;
+  deletedAt: string | null;
   lead: {
     id: string;
     name: string;
@@ -155,6 +156,8 @@ export default function DealDetailsPage() {
   const [savingValue, setSavingValue] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const loadDeal = useCallback(async () => {
     if (!dealId) {
@@ -321,6 +324,37 @@ export default function DealDetailsPage() {
     }
   }
 
+  async function handleRestoreCase() {
+    if (!deal) return;
+
+    setRestoring(true);
+    setRestoreError(null);
+
+    try {
+      const response = await fetch(`/api/deals/${deal.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restore: true }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(body?.error || "Não foi possível restaurar o caso.");
+      }
+      await loadDeal();
+      router.refresh();
+    } catch (err) {
+      setRestoreError(
+        err instanceof Error
+          ? err.message
+          : "Erro inesperado ao restaurar o caso."
+      );
+    } finally {
+      setRestoring(false);
+    }
+  }
+
   async function handleSaveClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!deal?.lead?.id) return;
@@ -440,6 +474,26 @@ export default function DealDetailsPage() {
 
       {!loading && !error && deal && (
         <>
+          {deal.deletedAt && (
+            <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-amber-900">
+                Este caso está deletado e fora do funil.
+              </p>
+              <button
+                type="button"
+                disabled={restoring}
+                onClick={() => void handleRestoreCase()}
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {restoring ? "Restaurando..." : "Restaurar no funil"}
+              </button>
+            </div>
+          )}
+          {restoreError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {restoreError}
+            </div>
+          )}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
@@ -447,7 +501,7 @@ export default function DealDetailsPage() {
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                     Cliente
                   </h2>
-                  {!editingClient && (
+                  {!editingClient && !deal.deletedAt && (
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -522,14 +576,16 @@ export default function DealDetailsPage() {
                       >
                         Cancelar
                       </button>
-                      <button
-                        type="button"
-                        disabled={savingClient || deleting}
-                        onClick={() => void handleDeleteCase()}
-                        className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
-                      >
-                        {deleting ? "Excluindo..." : "Excluir"}
-                      </button>
+                      {!deal.deletedAt && (
+                        <button
+                          type="button"
+                          disabled={savingClient || deleting}
+                          onClick={() => void handleDeleteCase()}
+                          className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                        >
+                          {deleting ? "Excluindo..." : "Excluir"}
+                        </button>
+                      )}
                     </div>
                     {deleteError && (
                       <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

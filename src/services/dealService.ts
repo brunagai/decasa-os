@@ -134,6 +134,31 @@ export async function deleteDeal(dealId: string) {
   });
 }
 
+/**
+ * Restores a soft-deleted deal back to the funnel (clears deletedAt).
+ */
+export async function restoreDeal(dealId: string) {
+  const id = dealId.trim();
+  if (!id) {
+    throw new DealNotFoundError(dealId);
+  }
+
+  const existing = await db.deal.findUnique({
+    where: { id },
+    select: { id: true, deletedAt: true },
+  });
+
+  if (!existing || !existing.deletedAt) {
+    throw new DealNotFoundError(id);
+  }
+
+  return db.deal.update({
+    where: { id },
+    data: { deletedAt: null },
+    include: dealListInclude,
+  });
+}
+
 export class InvalidDealValueError extends Error {
   constructor(message: string) {
     super(message);

@@ -6,6 +6,7 @@ import {
   InvalidDealValueError,
   getDealById,
   deleteDeal,
+  restoreDeal,
   updateDealEstimatedValue,
 } from "@/services/dealService";
 
@@ -15,9 +16,15 @@ type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
 };
 
-const updateDealSchema = z.object({
-  estimatedValue: z.union([z.number().nonnegative(), z.null()]),
-});
+const updateDealSchema = z
+  .object({
+    estimatedValue: z.union([z.number().nonnegative(), z.null()]).optional(),
+    restore: z.literal(true).optional(),
+  })
+  .refine(
+    (data) => data.restore === true || data.estimatedValue !== undefined,
+    { message: "Provide estimatedValue or restore: true" }
+  );
 
 async function resolveId(params: RouteContext["params"]) {
   const resolved = await Promise.resolve(params);
@@ -79,9 +86,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   try {
+    if (parsed.data.restore === true) {
+      const deal = await restoreDeal(dealId);
+      return NextResponse.json(deal, { status: 200 });
+    }
+
     const deal = await updateDealEstimatedValue(
       dealId,
-      parsed.data.estimatedValue
+      parsed.data.estimatedValue as number | null
     );
     return NextResponse.json(deal, { status: 200 });
   } catch (error) {
@@ -92,7 +104,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    console.error("Failed to update deal value:", error);
+    console.error("Failed to update deal:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
